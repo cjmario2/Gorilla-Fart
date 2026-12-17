@@ -33,12 +33,14 @@ input.tx{font-size:18px;padding:10px;border-radius:10px;border:2px solid var(--a
 .sw.auto.on{border-style:solid;border-color:#fff}
 .bg img{width:64px;height:64px;object-fit:contain;background:#fff;border-radius:6px;margin-bottom:4px}
 button{margin-top:16px;font-size:22px;padding:14px 32px;border:0;border-radius:14px;background:var(--ac);color:#102000;font-weight:700;cursor:pointer}
+#help{position:fixed;inset:0;margin:auto;max-width:560px;height:fit-content;background:rgba(6,36,15,.94);border:3px solid var(--ac);border-radius:16px;padding:18px 24px;z-index:3;color:var(--fg);display:none;font:16px/1.45 system-ui,sans-serif}
+#help h2{margin:0 0 8px;color:var(--ac)}#help p{margin:8px 0;max-width:none}
 </style>
 </head>
 <body>
 <div id="ui">
   <h1>💨 GORILLA FART</h1>
-  <p>Swing your arms and push off the ground, walls and trees to move. Press <b>A / B / X / Y</b> to rip a fart boost in the direction you're looking.</p>
+  <p>Swing your arms and push off the ground, walls and trees to move. Press <b>A / X / Y</b> to rip a fart boost in the direction you're looking (<b>B</b> shows instructions in VR, <b>L</b> on a computer).</p>
   <p><b>On a computer:</b> WASD to move, Space to jump (hold it against walls and trees to climb), and F, Shift or click to fart.</p>
   <p>Hit <b>Play</b> to drop into a random room. Use the computer up in the big tree to change your name, join a friend's room code, and pick <b>Casual</b> or <b>Infection</b>.</p>
   <p>Climb the staircase up the giant tree, check out the computer, then drop into the hole to explore the caves. Walk into the glowing portal to climb back out. The caves have gorillas too, so watch out! Glowing portals out in the forest lead to the city, beach, heaven and hell, and in Infection there's a cure lab too.</p>
@@ -61,7 +63,7 @@ button{margin-top:16px;font-size:22px;padding:14px 32px;border:0;border-radius:1
   <div class="row"><button id="play">Play</button></div>
   <p id="msg" style="opacity:.8"></p>
 </div>
-<div id="hud"></div><div id="cross"></div>
+<div id="hud"></div><div id="cross"></div><div id="help"></div>
 <div id="lvpc"><b id="lvpct"></b><div class="lvbar"><div id="lvpcf"></div></div><div id="lvpcn" style="font-size:12px;opacity:.9"></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.107.0/dist/umd/supabase.js"></script>
@@ -129,18 +131,26 @@ const TH=7; // treehouse deck height
 const HOLE={x:3,z:-6.5,hs:1.2,y:TH},CY=-40,PORTAL={x:22,z:-20},SPAWN={x:-2.5,y:TH,z:-4.5};
 const nearHub=(x,z)=>(Math.abs(x)<11&&z>-19&&z<3)||(Math.abs(x)<7&&z>=3&&z<22);
 // MAPS: every map needs an entry here so it always has gorillas (counts per mode)
-const CITY_Y=-100,FP={x:-20,z:-16},CITY_SPAWN={x:10,z:10},CITY_EXIT={x:-10,z:-10};
-const MAPS={forest:{floor:0,casual:6,infection:3},cave:{floor:CY,casual:5,infection:3},city:{floor:CITY_Y,casual:5,infection:3},beach:{floor:-160,casual:5,infection:3},heaven:{floor:-220,casual:5,infection:3},hell:{floor:-280,casual:4,infection:3},cure:{floor:-340,casual:0,infection:3}};
-const ENV={forest:{bg:0x9bd36a,fog:[15,60],hemi:1.1,sun:0.6},cave:{bg:0x07070d,fog:[6,32],hemi:0.5,sun:0.05},city:{bg:0x8ec5ff,fog:[28,62],hemi:1.0,sun:0.7},beach:{bg:0x87ceeb,fog:[30,70],hemi:1.1,sun:0.8},heaven:{bg:0xcfe8ff,fog:[25,60],hemi:1.3,sun:0.5},hell:{bg:0x2a0500,fog:[8,40],hemi:0.6,sun:0.1},cure:{bg:0x0b1d2a,fog:[12,50],hemi:0.8,sun:0.3}};
-const PORT={
-  city:{f:FP,e:CITY_EXIT,sp:CITY_SPAWN},
-  beach:{f:{x:-23,z:4},e:{x:24,z:24},sp:{x:0,z:12},col:0x33ccff,t:'BEACH'},
-  heaven:{f:{x:23,z:-14},e:{x:24,z:24},sp:{x:0,z:12},col:0xfff2a0,t:'HEAVEN'},
-  hell:{f:{x:23,z:8},e:{x:-24,z:24},sp:{x:0,z:8},col:0xff3b1a,t:'HELL'},
-  cure:{f:{x:-16,z:18},e:{x:24,z:-24},sp:{x:0,z:24},col:0x44ff88,t:'CURE'}
+const CITY_Y=-100;
+const MAPS={forest:{floor:0,casual:6,infection:3},cave:{floor:CY,casual:5,infection:3},city:{floor:CITY_Y,casual:5,infection:3},beach:{floor:-160,casual:5,infection:3},heaven:{floor:-220,casual:5,infection:3},hell:{floor:-280,casual:4,infection:3},cure:{floor:-340,casual:0,infection:3},tutorial:{floor:-400,casual:0,infection:0}};
+const ENV={forest:{bg:0x9bd36a,fog:[15,60],hemi:1.1,sun:0.6},cave:{bg:0x07070d,fog:[6,32],hemi:0.5,sun:0.05},city:{bg:0x8ec5ff,fog:[28,62],hemi:1.0,sun:0.7},beach:{bg:0x87ceeb,fog:[30,70],hemi:1.1,sun:0.8},heaven:{bg:0xcfe8ff,fog:[25,60],hemi:1.3,sun:0.5},hell:{bg:0x2a0500,fog:[8,40],hemi:0.6,sun:0.1},cure:{bg:0x0b1d2a,fog:[12,50],hemi:0.8,sun:0.3},tutorial:{bg:0xbfe6ff,fog:[30,75],hemi:1.1,sun:0.7}};
+// where each map's return booth stands (b), which way its opening faces (f), and where the elevator drops you (sp)
+const MAPD={
+  cave:{b:{x:22,z:-20,f:'-x'},sp:{x:0,z:0},col:0x66ffee},
+  city:{b:{x:10,z:28.4,f:'-z'},sp:{x:10,z:22},col:0xffaa33},
+  beach:{b:{x:0,z:28.4,f:'-z'},sp:{x:0,z:22},col:0x33ccff},
+  heaven:{b:{x:22,z:28.4,f:'-z'},sp:{x:22,z:22},col:0xfff2a0},
+  hell:{b:{x:-22,z:28.4,f:'-z'},sp:{x:-22,z:22},col:0xff3b1a},
+  cure:{b:{x:0,z:28.4,f:'-z'},sp:{x:0,z:22},col:0x44ff88},
+  tutorial:{b:{x:-4,z:-27.6,f:'+z'},sp:{x:0,z:24},col:0x8bd22a}
 };
-const nearPortal=(x,z)=>Object.values(PORT).some(p=>Math.hypot(x-p.f.x,z-p.f.z)<4);
+const TUT={e:MAPD.tutorial.b,sp:MAPD.tutorial.sp};
+// forest landmarks (trees keep clear of these)
+const FEAT=[{x:-19,z:-17,r:8},{x:14,z:16,r:5},{x:-21,z:12,r:6},{x:20,z:8,r:5},{x:24,z:-16,r:6},{x:-26,z:-3,r:5},{x:12,z:-19,r:2.5},{x:-9,z:23,r:2.5},{x:25,z:22,r:2.5},{x:-25,z:24,r:2.5}];
+const nearPortal=(x,z)=>FEAT.some(f=>Math.hypot(x-f.x,z-f.z)<f.r);
+let PAT_NOW=null;const PN=n=>{PAT_NOW=n;};   // everything built while PN('rock') is on gets the rock texture, recolored
 const CUREPOS=new THREE.Vector3();
+var CAB={st:'off',door:1,sel:0,built:false};   // the elevator the computer calls (filled in by the elevator code)
 let curMap='forest',floorY=0;
 
 // ===== player name + computer keyboard =====
@@ -535,95 +545,141 @@ function initAccount(){
   ACC.ready=loadMe();
 }
 
-const COMP={keys:[],field:'name'};
+const COMP={keys:[],field:'name',sel:0};
 function note(t){
   COMP.note=t;drawScreen();clearTimeout(COMP.nt);
   COMP.nt=setTimeout(()=>{COMP.note='';drawScreen();},4500);
 }
+const MENU=['name','code','join','mode','elevator','badge','color','mic','mute','unmute','newname'];
+function menuText(id){
+  try{
+    const bb=BADGE_BY_ID[ACC.equipped];
+    switch(id){
+      case 'name':return 'NAME: '+myName+(typing&&COMP.field==='name'?'_':'')+(ACC.user?'  (account)':'');
+      case 'code':return 'CODE: '+(typedCode+(typing&&COMP.field==='code'?'_':'')).padEnd(4,'.');
+      case 'join':return 'JOIN ROOM '+(typedCode.length===4?typedCode:'(type a code)');
+      case 'mode':return 'MODE: '+(MP.on?MP.mode.toUpperCase():'-');
+      case 'elevator':return 'ELEVATOR: '+(CAB.st==='off'?'CALL IT':'SEND AWAY');
+      case 'badge':return 'BADGE: '+(ACC.user?(bb?bb.name:'none'):'(log in)');
+      case 'color':return 'COLOR: '+(MYCOL===null?'auto':hexOf(MYCOL));
+      case 'mic':return 'MIC: '+(micStream?(micOn?'ON':'MUTED'):'not enabled');
+      case 'mute':return 'MUTE NEAREST PLAYER';
+      case 'unmute':return 'UNMUTE EVERYONE';
+      case 'newname':return 'RANDOM NAME';
+    }
+  }catch(e){}
+  return id.toUpperCase();
+}
 function drawScreen(){
   if(!COMP.sc)return;
-  let mp=false;try{mp=MP.on;}catch(e){}
-  const g=COMP.sc.getContext('2d'),nf=COMP.field==='name';
-  g.fillStyle='#06240f';g.fillRect(0,0,256,160);
-  g.fillStyle='#7dff7d';g.font='bold 16px monospace';g.fillText('GORILLA COMPUTER',10,20);
-  g.font='14px monospace';
-  g.fillText((nf?'>':' ')+'NAME: '+myName+(typing&&nf?'_':'')+(ACC.user?'  LV'+levelFor(ACC.farts):''),10,38);
-  g.fillText((!nf?'>':' ')+'CODE: '+(typedCode+(typing&&!nf?'_':'')).padEnd(4,'.'),10,56);
-  g.fillText(' ROOM: '+(mp?MP.code+' '+MP.mode.toUpperCase():'solo'),10,74);
-  g.fillText(' ROCKET FART IN: '+(100-fartTotal%100),10,92);
-  {const bb=BADGE_BY_ID[ACC.equipped];g.fillText(' BADGE: '+(ACC.user?(bb?bb.name:'none'):'(log in)'),10,110);}
-  g.fillText(' COLOR: '+(MYCOL===null?'auto':hexOf(MYCOL)),10,128);
-  if(MYCOL!==null){g.fillStyle=hexOf(MYCOL);g.fillRect(150,117,14,14);g.fillStyle='#7dff7d';}
-  g.font='11px monospace';g.fillText(COMP.note||(typing?'Type, then press Done':'VR: poke TYPE  PC: press E'),10,148);
+  const g=COMP.sc.getContext('2d');
+  g.fillStyle='#06240f';g.fillRect(0,0,512,320);
+  g.textAlign='left';g.fillStyle='#7dff7d';g.font='bold 22px monospace';
+  g.fillText('GORILLA COMPUTER'+(ACC.user?'   LV'+levelFor(ACC.farts):''),14,28);
+  g.font='19px monospace';
+  MENU.forEach((id,i)=>{
+    const y=42+i*21,on=i===COMP.sel;
+    if(on){g.fillStyle='#2f7a2f';g.fillRect(8,y,496,21);}
+    g.fillStyle=on?'#ffffff':'#7dff7d';
+    g.fillText((on?'> ':'  ')+menuText(id),14,y+16);
+    if(id==='color'&&MYCOL!==null){g.fillStyle=hexOf(MYCOL);g.fillRect(470,y+2,26,17);}
+  });
+  g.fillStyle='#7dff7d';g.font='15px monospace';
+  let room='solo';try{if(MP.on)room=MP.code+' '+MP.mode.toUpperCase();}catch(e){}
+  g.fillText('ROOM: '+room+'   ROCKET FART IN: '+(100-fartTotal%100),14,296);
+  g.font='13px monospace';
+  g.fillText(COMP.note||(typing?'Type on the keyboard, ENTER when done':'UP/DOWN pick   ENTER use   < > change'),14,314);
   COMP.stex.needsUpdate=true;
 }
 function drawKeys(hi){
   const g=COMP.kc.getContext('2d');
-  g.fillStyle='#10202a';g.fillRect(0,0,512,512);
-  g.textAlign='center';g.font='bold 24px sans-serif';
+  g.fillStyle='#10202a';g.fillRect(0,0,512,256);
+  g.textAlign='center';
   COMP.keys.forEach((q,i)=>{
     g.fillStyle=i===hi?'#8bd22a':'#2f4a5c';g.fillRect(q.x,q.y,q.w,q.h);
-    g.fillStyle=i===hi?'#102000':'#eaffc8';g.fillText(q.l,q.x+q.w/2,q.y+q.h/2+8);
+    g.fillStyle=i===hi?'#102000':'#eaffc8';
+    g.font=q.l.length>1?'bold 15px sans-serif':'bold 24px sans-serif';
+    g.fillText(q.l,q.x+q.w/2,q.y+q.h/2+(q.l.length>1?5:8));
   });
-  g.textAlign='left';
   COMP.ktex.needsUpdate=true;
 }
+// the desk: top, legs, monitor and a QWERTY keyboard lying flat on it (poke the keys with your hands)
 function initComputer(cx,cz,H){
-  COMP.sc=document.createElement('canvas');COMP.sc.width=256;COMP.sc.height=160;
+  const DT=H+0.3,dz=cz+0.1;                          // DT = desk height above the deck (lower this to lower the desk)
+  const bx=(x,y,z,w,h,d,c)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),lm(c));m.position.set(x,y,z);scene.add(m);};
+  bx(cx,DT-0.025,dz,1.9,0.05,1.2,0x9a7a52);
+  for(const sx of[-1,1])for(const sz of[-1,1])bx(cx+sx*0.88,H+0.125,dz+sz*0.55,0.08,0.25,0.08,0x4a3320);
+  bx(cx,DT+0.1,dz-0.45,0.14,0.2,0.1,0x3a3a40);       // monitor stand
+  bx(cx,DT+0.5,dz-0.45,1.08,0.7,0.06,0x3a3a40);      // monitor frame
+  COMP.sc=document.createElement('canvas');COMP.sc.width=512;COMP.sc.height=320;
   COMP.stex=new THREE.CanvasTexture(COMP.sc);
-  const scr=new THREE.Mesh(new THREE.PlaneGeometry(0.9,0.56),new THREE.MeshBasicMaterial({map:COMP.stex}));
-  scr.position.set(cx,H+1.225,cz-0.09);scene.add(scr);
-  COMP.kc=document.createElement('canvas');COMP.kc.width=512;COMP.kc.height=512;
+  const scr=new THREE.Mesh(new THREE.PlaneGeometry(1.0,0.625),new THREE.MeshBasicMaterial({map:COMP.stex}));
+  scr.position.set(cx,DT+0.5,dz-0.45+0.033);scene.add(scr);
+  COMP.kw=1.28;COMP.kd=0.64;COMP.kx=cx;COMP.kz=dz+0.23;COMP.ky=DT+0.032;
+  bx(COMP.kx,DT+0.015,COMP.kz,COMP.kw+0.06,0.03,COMP.kd+0.06,0x1a1a1f);
+  COMP.kc=document.createElement('canvas');COMP.kc.width=512;COMP.kc.height=256;
   COMP.ktex=new THREE.CanvasTexture(COMP.kc);
-  COMP.pw=1.8;COMP.ph=1.8;COMP.px=cx+1.9;COMP.py=H+1.4;COMP.pz=cz-0.09;
-  const kp=new THREE.Mesh(new THREE.PlaneGeometry(COMP.pw,COMP.ph),new THREE.MeshBasicMaterial({map:COMP.ktex}));
-  kp.position.set(COMP.px,COMP.py,COMP.pz);scene.add(kp);
-  const btn=(l,id,col,row,cols)=>{const w=(480-(cols-1)*12)/cols;COMP.keys.push({l,id,x:16+col*(w+12),y:16+row*100,w,h:80});};
-  btn('TYPE NAME','name',0,0,2);btn('TYPE CODE','code',1,0,2);
-  btn('JOIN','join',0,1,3);btn('MODE: -','mode',1,1,3);btn('NEW NAME','reset',2,1,3);
-  btn('NO MIC','mic',0,2,3);btn('MUTE NEAR','mute',1,2,3);btn('UNMUTE ALL','unmute',2,2,3);
-  btn('BADGE <','bprev',0,3,2);btn('BADGE >','bnext',1,3,2);
-  btn('COLOR <','cprev',0,4,2);btn('COLOR >','cnext',1,4,2);
+  const kp=new THREE.Mesh(new THREE.PlaneGeometry(COMP.kw,COMP.kd),new THREE.MeshBasicMaterial({map:COMP.ktex}));
+  kp.rotation.x=-Math.PI/2;kp.position.set(COMP.kx,COMP.ky,COMP.kz);scene.add(kp);
+  const add=(l,id,x,y,w)=>COMP.keys.push({l,id,x,y,w,h:44});
+  const row=(chars,x0,y)=>[...chars].forEach((ch,i)=>add(ch,ch,x0+i*46,y,42));
+  row('1234567890',4,4);add('DEL','del',464,4,44);
+  row('QWERTYUIOP',4,52);
+  row('ASDFGHJKL',27,100);add('ENTER','enter',441,100,67);
+  row('ZXCVBNM',50,148);add('-','-',372,148,42);add('_','_',418,148,42);
+  add('UP','up',4,196,90);add('DOWN','down',98,196,90);add('SPACE','space',192,196,208);add('<','left',404,196,48);add('>','right',456,196,48);
   drawScreen();drawKeys(-1);
 }
-// ---- the Meta Quest system keyboard: focusing a text box in VR pops it up ----
-let XRS=null,oldName='';
-const vrkb=document.createElement('input');
-vrkb.type='text';vrkb.autocomplete='off';vrkb.spellcheck=false;vrkb.tabIndex=-1;
-vrkb.style.cssText='position:fixed;left:0;top:0;width:10px;height:10px;opacity:0;pointer-events:none';
-document.body.appendChild(vrkb);
-function openKeyboard(field){
-  if(!XRS||!XRS.isSystemKeyboardSupported){note('NO SYSTEM KEYBOARD HERE');return;}
-  if(field==='name'&&ACC.user){note('LOGGED IN: NAME = ACCOUNT');return;}
-  vrkb.blur();                                  // so focusing again always reopens it
-  COMP.field=field;oldName=myName;typing=true;
-  vrkb.maxLength=field==='code'?4:12;vrkb.value='';
-  vrkb.focus();drawScreen();
-}
-vrkb.addEventListener('input',()=>{
-  if(COMP.field==='code')typedCode=vrkb.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4);
-  else myName=vrkb.value.replace(/[^A-Za-z0-9_-]/g,'').slice(0,12);
+function startTyping(f){
+  COMP.field=f;typing=true;
+  if(f==='name'){COMP.old=myName;myName='';}else typedCode='';
   drawScreen();
-});
-vrkb.addEventListener('keydown',e=>{if(e.key==='Enter')vrkb.blur();});
-vrkb.addEventListener('blur',()=>{              // keyboard closed
+}
+function endTyping(){
+  const wasCode=COMP.field==='code';
   typing=false;
-  if(!myName)myName=oldName||loadName();
+  if(!myName)myName=COMP.old||loadName();
   saveName();drawScreen();
-  hands.forEach(h=>{h.last=null;});
-});
+  if(wasCode&&typedCode.length===4)joinTyped();
+}
+function activate(id){
+  if(id==='name'||id==='newname'){
+    if(ACC.user)note('LOGGED IN: NAME = ACCOUNT');
+    else if(id==='name')startTyping('name');
+    else{myName='farter'+(1000+Math.floor(Math.random()*9000));saveName();}
+  }
+  else if(id==='code')startTyping('code');
+  else if(id==='join')joinTyped();
+  else if(id==='mode')toggleRoomMode();
+  else if(id==='elevator')CAB.toggle();
+  else if(id==='badge')cycleBadge(1);
+  else if(id==='color')cycleColor(1);
+  else if(id==='mic'){if(!micStream)note('TAP ENABLE MIC ON THE START PAGE');else toggleMic();}
+  else if(id==='mute')muteNearest();
+  else if(id==='unmute')Object.values(MP.remotes).forEach(r=>{r.muted=false;r.nk='';});
+  drawScreen();
+}
 function pressKey(q,i){
-  if(q.id==='name'||q.id==='code')openKeyboard(q.id);
-  else if(q.id==='join')joinTyped();
-  else if(q.id==='mode')toggleRoomMode();
-  else if(q.id==='bprev')cycleBadge(-1);
-  else if(q.id==='bnext')cycleBadge(1);
-  else if(q.id==='cprev')cycleColor(-1);
-  else if(q.id==='cnext')cycleColor(1);
-  else if(q.id==='reset'){myName='farter'+(1000+Math.floor(Math.random()*9000));saveName();}
-  else if(q.id==='mic')toggleMic();
-  else if(q.id==='mute')muteNearest();
-  else if(q.id==='unmute')Object.values(MP.remotes).forEach(r=>{r.muted=false;r.nk='';});
+  const id=q.id;
+  if(typing){
+    const code=COMP.field==='code';
+    if(id==='enter')endTyping();
+    else if(id==='del'){if(code)typedCode=typedCode.slice(0,-1);else myName=myName.slice(0,-1);}
+    else if(id==='space'){if(!code&&myName.length<12)myName+='_';}
+    else if(id.length===1){
+      if(code){if(/[A-Z0-9]/.test(id)&&typedCode.length<4)typedCode+=id;}
+      else if(/[A-Za-z0-9_-]/.test(id)&&myName.length<12)myName+=id;
+    }
+    if(typing&&!code)saveName();
+  }else{
+    if(id==='up')COMP.sel=(COMP.sel+MENU.length-1)%MENU.length;
+    else if(id==='down')COMP.sel=(COMP.sel+1)%MENU.length;
+    else if(id==='enter')activate(MENU[COMP.sel]);
+    else if(id==='left'||id==='right'){
+      const m=MENU[COMP.sel],d=id==='left'?-1:1;
+      if(m==='badge')cycleBadge(d);else if(m==='color')cycleColor(d);else if(m==='mode')toggleRoomMode();
+    }
+  }
   drawScreen();drawKeys(i);
   setTimeout(()=>drawKeys(-1),150);
 }
@@ -633,9 +689,9 @@ function kbUpdate(dt){
     if(!h.world||!h.gp)continue;
     h.kc=(h.kc||0)-dt;
     const w=h.world;let k=-1;
-    if(Math.abs(w.z-COMP.pz)<0.1&&Math.abs(w.x-COMP.px)<COMP.pw/2&&Math.abs(w.y-COMP.py)<COMP.ph/2){
-      const u=(w.x-(COMP.px-COMP.pw/2))/COMP.pw*512,v=(COMP.py+COMP.ph/2-w.y)/COMP.ph*512;
-      k=COMP.keys.findIndex(q=>u>=q.x&&u<=q.x+q.w&&v>=q.y&&v<=q.y+q.h);
+    if(Math.abs(w.x-COMP.kx)<COMP.kw/2&&Math.abs(w.z-COMP.kz)<COMP.kd/2&&w.y<COMP.ky+0.05&&w.y>COMP.ky-0.2){
+      const u=(w.x-(COMP.kx-COMP.kw/2))/COMP.kw*512,v=(w.z-(COMP.kz-COMP.kd/2))/COMP.kd*256;
+      k=COMP.keys.findIndex(q=>u>=q.x-2&&u<=q.x+q.w+2&&v>=q.y-2&&v<=q.y+q.h+2);
     }
     if(k<0){h.kk=-1;continue;}
     if(k!==h.kk&&h.kc<=0){h.kk=k;h.kc=0.2;pressKey(COMP.keys[k],k);buzz(h,0.6,40);}
@@ -649,6 +705,7 @@ function nearComputer(){
 let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 function addBox(x,z,w,h,d,color,y0=0){
   const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshLambertMaterial({color}));
+  if(PAT_NOW)m.userData.pat=PAT_NOW;
   m.position.set(x,y0+h/2,z);scene.add(m);
   boxes.push({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,minY:y0,top:y0+h});
 }
@@ -729,8 +786,6 @@ for(let i=0;i<12;i++){
   }
   // computer
   const cz=-12.5,cxp=-2.5;
-  addBox(cxp,cz,1.1,0.9,0.5,0x3a3a40,H);
-  addBox(cxp,cz-0.15,1.0,0.65,0.1,0x1a1a1f,H+0.9);
   initComputer(cxp,cz,H);
   buildMirror(-4.6,cz,H);               // mirror on its own stand, left of the computer
   // canopy high above the deck
@@ -741,42 +796,151 @@ for(let i=0;i<12;i++){
 }
 function addCone(x,z,rad,h,y0,flip,color){
   const m=new THREE.Mesh(new THREE.ConeGeometry(rad,h,6),lm(color));
+  if(PAT_NOW)m.userData.pat=PAT_NOW;
   if(flip)m.rotation.x=Math.PI;
   m.position.set(x,y0+h/2,z);scene.add(m);
   const w=rad*0.7;
   boxes.push({minX:x-w,maxX:x+w,minZ:z-w,maxZ:z+w,minY:y0,top:y0+h});
 }
-{
-  const fl=new THREE.Mesh(new THREE.PlaneGeometry(64,64),lm(0x2b2632));
-  fl.rotation.x=-Math.PI/2;fl.position.y=CY;scene.add(fl);
-  addBox(0,0,66,2,66,0x1c1822,CY+9);               // ceiling
-  for(const sx of[-1,1]){addBox(sx*32,0,2,12,66,0x1c1822,CY);addBox(0,sx*32,66,12,2,0x1c1822,CY);}
-  const free=(x,z)=>Math.hypot(x,z)>4&&Math.hypot(x-PORTAL.x,z-PORTAL.z)>4;
-  for(let i=0;i<16;i++){
-    const x=(rnd()-.5)*56,z=(rnd()-.5)*56;if(!free(x,z))continue;
-    addCone(x,z,0.6+rnd()*0.9,1.5+rnd()*3.5,CY,false,0x4a4350);
+// ===== map building helpers =====
+const BG=(w,h,d)=>new THREE.BoxGeometry(w,h,d);
+function pm(geo,color,x,y,z,pat){const m=new THREE.Mesh(geo,lm(color));m.position.set(x,y,z);const p=pat||PAT_NOW;if(p)m.userData.pat=p;scene.add(m);return m;}
+function glow(geo,color,x,y,z,op){const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({color,transparent:op!==undefined&&op<1,opacity:op===undefined?1:op,side:THREE.DoubleSide}));m.position.set(x,y,z);scene.add(m);return m;}
+function ball(x,y,z,r,color,pat){return pm(new THREE.SphereGeometry(r,10,8),color,x,y,z,pat);}
+function cyl(x,y,z,r,h,color,pat,seg){return pm(new THREE.CylinderGeometry(r,r,h,seg||12),color,x,y+h/2,z,pat);}
+function solid(x,z,w,h,d,y0){boxes.push({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,minY:y0,top:y0+h});}
+// n solid steps; dir is the way you climb: '+x','-x','+z','-z'
+function stairs(x,z,dir,n,w,rise,run,y0,color){
+  for(let i=0;i<n;i++){
+    const o=(i+0.5)*run,h=(i+1)*rise,s=dir[0]==='+'?1:-1;
+    if(dir[1]==='x')addBox(x+s*o,z,run,h,w,color,y0);else addBox(x,z+s*o,w,h,run,color,y0);
   }
-  for(let i=0;i<12;i++){
-    const x=(rnd()-.5)*56,z=(rnd()-.5)*56,h=1.5+rnd()*3.5;
-    addCone(x,z,0.6+rnd()*0.8,h,CY+9-h,true,0x3a3542);
-  }
-  for(let i=0;i<9;i++){
-    const x=(rnd()-.5)*50,z=(rnd()-.5)*50;if(!free(x,z))continue;
-    addBox(x,z,2+rnd()*2.5,0.5,2+rnd()*2.5,0x5a5262,CY+1.3+rnd()*4.5);
-  }
-  const cc=[0x44ddff,0xff55cc,0x77ff55];
-  for(let i=0;i<26;i++){
-    const m=new THREE.Mesh(new THREE.ConeGeometry(0.12+rnd()*0.15,0.5+rnd()*0.9,5),new THREE.MeshBasicMaterial({color:cc[i%3]}));
-    m.position.set((rnd()-.5)*58,CY+0.4,(rnd()-.5)*58);m.rotation.z=(rnd()-.5)*0.6;scene.add(m);
-  }
-  const pl=new THREE.PointLight(0x66aaff,1.2,28);pl.position.set(-12,CY+6,-8);scene.add(pl);
-  const pl2=new THREE.PointLight(0xff66cc,1,28);pl2.position.set(12,CY+6,10);scene.add(pl2);
-  const por=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,5,20,1,true),new THREE.MeshBasicMaterial({color:0x66ffee,transparent:true,opacity:0.35,side:THREE.DoubleSide}));
-  por.position.set(PORTAL.x,CY+2.5,PORTAL.z);scene.add(por);
-  const pr=new THREE.Mesh(new THREE.TorusGeometry(1.2,0.08,8,24),new THREE.MeshBasicMaterial({color:0xaaffff}));
-  pr.rotation.x=Math.PI/2;pr.position.set(PORTAL.x,CY+0.1,PORTAL.z);scene.add(pr);
-  const pl3=new THREE.PointLight(0x66ffee,1.4,18);pl3.position.set(PORTAL.x,CY+3,PORTAL.z);scene.add(pl3);
 }
+// scatter points that don't look like a grid (golden angle)
+const scat=(i,r0,dr)=>{const a=i*2.39996,r=r0+i*dr;return[Math.cos(a)*r,Math.sin(a)*r];};
+function bigSign(text,x,y,z,w,h,fg,bg,ry,px){
+  const c=document.createElement('canvas');c.width=1024;c.height=Math.round(1024*h/w);const g=c.getContext('2d');
+  g.fillStyle=bg;g.fillRect(0,0,c.width,c.height);g.strokeStyle=fg;g.lineWidth=10;g.strokeRect(8,8,c.width-16,c.height-16);
+  g.fillStyle=fg;g.textAlign='center';g.textBaseline='middle';g.font='bold '+(px||110)+'px sans-serif';g.fillText(text,c.width/2,c.height/2+4);
+  const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),side:THREE.DoubleSide}));
+  m.position.set(x,y,z);m.rotation.y=ry||0;scene.add(m);return m;
+}
+// the return booth: a little elevator car at the edge of every map. Walk in to ride back up to the treehouse.
+function booth(map){
+  const D=MAPD[map],b=D.b,Y=MAPS[map].floor,f=b.f;
+  const T=(lx,lz)=>f==='-z'?[b.x+lx,b.z+lz]:f==='+z'?[b.x-lx,b.z-lz]:[b.x+lz,b.z-lx];
+  const sw=f==='-x';
+  const bx=(lx,lz,w,h,d,y0,col)=>{const [x,z]=T(lx,lz);addBox(x,z,sw?d:w,h,sw?w:d,col,y0);};
+  const was=PAT_NOW;PN('rock');
+  bx(0,1.1,2.6,3,0.2,Y,0x55555a);bx(-1.2,0,0.2,3,2.2,Y,0x55555a);bx(1.2,0,0.2,3,2.2,Y,0x55555a);
+  bx(0,0.2,2.8,0.2,2.8,Y+3,0x3a3a40);                       // roof
+  PN('planks');bx(0,0,2.2,0.08,2,Y,0x4a3320);                // floor mat (lets you step in)
+  PN(was);
+  const [lx,lz]=T(0,-0.95);
+  glow(BG(2.2,0.12,0.12),D.col,lx,Y+2.85,lz);                // light bar over the opening
+  const [px,pz]=T(0,1.0);
+  const sg=bigSign('TREEHOUSE',px,Y+1.6,pz,1.9,0.55,'#'+D.col.toString(16).padStart(6,'0'),'#101418',f==='-z'?Math.PI:(f==='+z'?0:-Math.PI/2),95);
+  const [ax,az]=T(0,0.4);
+  const l=new THREE.PointLight(D.col,1.1,9);l.position.set(ax,Y+2.6,az);scene.add(l);
+  const [ox,oz]=T(0,-2.2);
+  glow(new THREE.CylinderGeometry(0.5,0.5,0.03,16),D.col,ox,Y+0.04,oz,0.5);   // glowing pad out front
+}
+
+function mapFloor(y,col,basic){const m=new THREE.Mesh(new THREE.PlaneGeometry(66,66),basic?new THREE.MeshBasicMaterial({color:col}):lm(col));m.rotation.x=-Math.PI/2;m.position.y=y;scene.add(m);return m;}
+function pl(x,y,z,col,r){const l=new THREE.PointLight(col,1.2,r||30);l.position.set(x,y,z);scene.add(l);}
+const R=(a,b)=>a+rnd()*(b-a);
+const LAVA=[],inLava=(x,z)=>LAVA.some(l=>Math.abs(x-l.x)<l.w/2&&Math.abs(z-l.z)<l.d/2);
+
+{ // forest landmarks: hand-placed so the woods feel like a park, not random scatter
+  const bark=0x6b4a2a,wood=0x9a7a52,rock=0x8a8a7a,stone=0x7d7d78;
+  // pond with a dock and stepping stones
+  const PX=-19,PZ=-17;
+  pm(new THREE.CylinderGeometry(4.6,4.6,0.06,20),0x2a90d6,PX,0.04,PZ);
+  for(let i=0;i<11;i++){const a=i*0.571,r=5+(i%3)*0.4;addBox(PX+Math.cos(a)*r,PZ+Math.sin(a)*r,1.2+(i%2)*0.6,0.5+(i%3)*0.25,1.1+(i%2)*0.5,i%2?stone:rock);}
+  for(const [dx,dz] of[[-1.4,0.6],[-0.2,-0.4],[1.1,0.5],[2.2,-0.6]])addBox(PX+dx,PZ+dz,1.1,0.22,1.1,rock);
+  addBox(PX+1.2,PZ+5.4,1.3,0.25,3.2,wood);                // dock
+  for(const [dx,dz] of[[-2.6,0.4],[0.2,2.4],[1.8,-2.4]])pm(new THREE.CylinderGeometry(0.5,0.5,0.04,10),0x2f8a2f,PX+dx,0.09,PZ+dz);
+  // campfire circle
+  const CX=14,CZ=16;
+  for(let i=0;i<8;i++){const a=i*0.785;addBox(CX+Math.cos(a)*0.9,CZ+Math.sin(a)*0.9,0.4,0.3,0.4,stone);}
+  pm(new THREE.ConeGeometry(0.45,1.1,6),0xff8800,CX,0.65,CZ).material=new THREE.MeshBasicMaterial({color:0xff8800});
+  pm(new THREE.ConeGeometry(0.25,1.5,6),0xffdd33,CX,0.8,CZ).material=new THREE.MeshBasicMaterial({color:0xffdd33});
+  const fl=new THREE.PointLight(0xff9933,1.2,14);fl.position.set(CX,1.4,CZ);scene.add(fl);
+  addBox(CX,CZ-2.8,2.4,0.45,0.6,bark);addBox(CX,CZ+2.8,2.4,0.45,0.6,bark);
+  addBox(CX-2.8,CZ,0.6,0.45,2.4,bark);addBox(CX+2.8,CZ,0.6,0.45,2.4,bark);
+  pm(new THREE.ConeGeometry(1.9,2.2,4),0xdddddd,CX+3.3,1.1,CZ-4.6);   // little tent
+  // boulder formation you can climb: King of the Rock
+  const BX=-21,BZ=12;
+  addBox(BX,BZ,5,2.2,4,rock);addBox(BX+1.2,BZ-0.8,3.2,3.8,2.8,stone);
+  addBox(BX-1.4,BZ+1.2,2.6,5.2,2.4,rock);addBox(BX+0.4,BZ+0.6,1.8,6.6,1.8,stone);
+  addBox(BX+0.4,BZ+0.6,0.1,1.6,0.1,0x4a3320,6.6);
+  pm(BG(0.9,0.5,0.05),0xff3b3b,BX+0.85,6.6+1.3,BZ+0.6);
+  // hollow log tunnel
+  const LX=20,LZ=8;
+  addBox(LX,LZ,6,0.7,2.4,bark,1.4);addBox(LX,LZ-0.95,6,1.4,0.5,bark);addBox(LX,LZ+0.95,6,1.4,0.5,bark);
+  // stump staircase up to a lookout
+  const SX=24,SZ=-16;
+  for(const [dx,dz,h] of[[-2,1.5,1.2],[-1.4,-1.2,2.4],[1,-2.2,3.6],[3,0,4.8]])addBox(SX+dx,SZ+dz,1.6,h,1.6,wood);
+  addBox(SX+2.8,SZ+2.4,2.6,6,2.6,wood);
+  // picnic spot
+  const QX=-26,QZ=-3;
+  addBox(QX,QZ,2.2,0.9,1.2,0xa88a5a);addBox(QX,QZ-1.2,2.2,0.45,0.5,wood);addBox(QX,QZ+1.2,2.2,0.45,0.5,wood);
+  pm(BG(0.5,0.3,0.4),0xc8a060,QX+0.4,1.05,QZ);
+  // signposts that point back to the treehouse
+  for(const [x,z] of[[12,-19],[-9,23],[25,22],[-25,24]]){
+    addBox(x,z,0.2,2.2,0.2,0x4a3320);
+    bigSign('TREEHOUSE',x,1.9,z,2.0,0.6,'#ffe9b0','#4a3320',Math.atan2(-x,-z),90);
+  }
+  // wildflowers (fixed scatter)
+  const fc=[0xff66aa,0xfff066,0xf0f0ff,0xaa88ff];
+  for(let i=0;i<60;i++){const [x,z]=scat(i,7,0.4);if(Math.abs(x)>28||Math.abs(z)>28||nearHub(x,z)||nearPortal(x,z))continue;
+    const m=new THREE.Mesh(new THREE.SphereGeometry(0.13,6,5),new THREE.MeshBasicMaterial({color:fc[i%4]}));m.position.set(x,0.14,z);scene.add(m);}
+}
+
+{ // cave: a proper cavern with a lake, a crystal grotto, a mushroom garden and a spiral climb to the treasure ledge
+  const Y=CY;PN('rock');
+  const fl=pm(new THREE.PlaneGeometry(64,64),0x2b2632,0,Y,0);fl.rotation.x=-Math.PI/2;
+  addBox(0,0,66,2,66,0x1c1822,Y+9);
+  for(const sx of[-1,1]){addBox(sx*32,0,2,12,66,0x1c1822,Y);addBox(0,sx*32,66,12,2,0x1c1822,Y);}
+  // stalactites: fixed, bigger toward the middle
+  for(let i=0;i<22;i++){const [x,z]=scat(i,3,1.2);if(Math.abs(x)>29||Math.abs(z)>29)continue;const h=2+((i*7)%5)*0.8;addCone(x,z,0.7+((i*3)%4)*0.25,h,Y+9-h,true,0x3a3542);}
+  // floor stalagmites in a ring + a few lone ones
+  for(let i=0;i<9;i++){const a=i*0.698;addCone(-14+Math.cos(a)*5,-10+Math.sin(a)*5,0.8,2+(i%3)*1.1,Y,false,0x4a4350);}
+  for(const [x,z,h] of[[8,-24,4.5],[-26,22,4],[26,14,3.5],[-6,26,3],[18,-6,3.8]])addCone(x,z,1.1,h,Y,false,0x4a4350);
+  // columns where stalactite met stalagmite
+  for(const [x,z] of[[-8,-24],[24,-4],[-24,2],[6,20]]){addBox(x,z,1.8,9,1.8,0x3a3542,Y);addCone(x,z,2.2,2,Y,false,0x4a4350);}
+  // underground lake with a stepping-stone path
+  PN(null);pm(BG(12,0.06,9),0x2a90d6,12,Y+0.04,-13);PN('rock');
+  for(const [x,z] of[[7.5,-9.8],[9.5,-11.6],[12,-12.6],[14.4,-14.4],[16.6,-16]])addBox(x,z,1.5,0.5,1.5,0x5a5262,Y);
+  // crystal grotto
+  const cc=[0x44ddff,0xff55cc,0x77ff55];
+  PN(null);
+  for(let i=0;i<16;i++){const [dx,dz]=scat(i,0.6,0.28);const h=1+((i*5)%6)*0.55;
+    const m=new THREE.Mesh(new THREE.ConeGeometry(0.2+(i%3)*0.1,h,5),new THREE.MeshBasicMaterial({color:cc[i%3]}));
+    m.position.set(-13+dx,Y+h/2,13+dz);m.rotation.z=((i%5)-2)*0.12;scene.add(m);}
+  pl(-13,Y+3,13,0x66aaff,18);
+  // mushroom garden
+  for(let i=0;i<7;i++){const [dx,dz]=scat(i,1,0.6);const x=14+dx,z=13+dz,h=1+(i%3)*0.8;
+    PN('planks');cyl(x,Y,z,0.18,h,0xdddddd);PN(null);
+    const m=new THREE.Mesh(new THREE.SphereGeometry(0.7+(i%3)*0.2,10,6,0,6.283,0,1.57),new THREE.MeshBasicMaterial({color:i%2?0xff55cc:0x44ddff}));
+    m.position.set(x,Y+h,z);scene.add(m);}
+  pl(14,Y+2.5,13,0xff66cc,16);
+  // parkour: floating rock ledges arcing over the lake
+  PN('rock');
+  for(const [x,z,y] of[[4,-8,1.3],[6.5,-14,2.3],[10,-19,3.3],[15,-22,4.3],[21,-21,5.3]])addBox(x,z,2.6,0.5,2.6,0x5a5262,Y+y);
+  // spiral ramp up to the treasure ledge
+  const SX=-18,SZ=-19;
+  for(let i=0;i<13;i++){const a=i*0.52;addBox(SX+Math.cos(a)*5,SZ+Math.sin(a)*5,2.3,(i+1)*0.5,2.3,0x5a5262,Y);}
+  addBox(SX,SZ,6.5,0.6,6.5,0x5a5262,Y+6.2);
+  PN(null);
+  addBox(SX,SZ,1.1,0.7,0.8,0x8a6a3a,Y+6.8);                          // chest
+  glow(BG(1.0,0.12,0.7),0xffe066,SX,Y+7.55,SZ);
+  pl(SX,Y+8,SZ,0xffdd66,14);
+  pl(-12,Y+6,-8,0x66aaff,28);pl(12,Y+6,10,0xff66cc,24);pl(0,Y+3,0,0xaaaaff,14);
+  booth('cave');
+  PN(null);
+}
+
 // ===== city map =====
 function label(text,x,y,z,color){
   const c=document.createElement('canvas');c.width=256;c.height=96;
@@ -784,114 +948,400 @@ function label(text,x,y,z,color){
   const m=new THREE.Mesh(new THREE.PlaneGeometry(2.6,0.98),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,side:THREE.DoubleSide}));
   m.position.set(x,y,z);scene.add(m);return m;
 }
-function portalAt(x,y,z,col,text){
-  const g=new THREE.Group();scene.add(g);
-  const p=new THREE.Mesh(new THREE.CylinderGeometry(1.2,1.2,5,20,1,true),new THREE.MeshBasicMaterial({color:col,transparent:true,opacity:0.4,side:THREE.DoubleSide}));
-  p.position.set(x,y+2.5,z);g.add(p);
-  const r=new THREE.Mesh(new THREE.TorusGeometry(1.2,0.08,8,24),new THREE.MeshBasicMaterial({color:col}));
-  r.rotation.x=Math.PI/2;r.position.set(x,y+0.1,z);g.add(r);
-  g.add(label(text,x,y+6,z,'#'+col.toString(16).padStart(6,'0')));
-  return g;
-}
-portalAt(FP.x,0,FP.z,0xffaa33,'CITY');
-for(const k of['beach','heaven','hell','cure'])PORT[k].obj=portalAt(PORT[k].f.x,0,PORT[k].f.z,PORT[k].col,PORT[k].t);
-PORT.cure.obj.visible=false; // the cure lab only exists in Infection
-{
+{ // city: 3x3 blocks, 6m streets, clock-tower plaza in the middle, rooftops you can run across
+  const Y=CITY_Y;
+  const road=pm(new THREE.PlaneGeometry(66,66),0x36363c,0,Y,0,'road');road.rotation.x=-Math.PI/2;
+  // window texture shared by every building
   const wc=document.createElement('canvas');wc.width=wc.height=64;
-  const g=wc.getContext('2d');g.drawImage(patCanvas('rock',0xe8e8e8,0xb0b0b0,64),0,0);
-  g.fillStyle='#6f93b5';g.fillRect(10,12,44,40);g.fillStyle='#ffe9a0';g.fillRect(14,16,16,14);
-  const winBase=new THREE.CanvasTexture(wc);winBase.wrapS=winBase.wrapT=THREE.RepeatWrapping;
-  const wmat=(color,rx,ry)=>{const t=winBase.clone();t.needsUpdate=true;t.repeat.set(Math.max(1,Math.round(rx)),Math.max(1,Math.round(ry)));return new THREE.MeshLambertMaterial({color,map:t});};
-  function bldg(x,z,w,h,d,color){
-    const mx=wmat(color,d/2.5,h/3),mz=wmat(color,w/2.5,h/3),top=lm(0x55555a);
-    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),[mx,mx,top,top,mz,mz]);
-    m.position.set(x,CITY_Y+h/2,z);scene.add(m);
-    boxes.push({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,minY:CITY_Y,top:CITY_Y+h});
-    for(let k=0;k<1+Math.floor(rnd()*2);k++){
-      if(w>3&&d>3)addBox(x+(rnd()-.5)*(w-2),z+(rnd()-.5)*(d-2),1.1,0.8,1.1,0x777780,CITY_Y+h);
-    }
+  {const g=wc.getContext('2d');for(let r=0;r<4;r++)for(let c=0;c<4;c++){g.fillStyle=(r*3+c*5)%7<2?'#ffe9a0':'#2a4668';g.fillRect(c*16+3,r*16+4,10,9);}}
+  const WT=new THREE.CanvasTexture(wc);WT.wrapS=WT.wrapT=THREE.RepeatWrapping;WT.magFilter=THREE.NearestFilter;
+  const face=(x,y,z,w,h,ry)=>{
+    const t=WT.clone();t.needsUpdate=true;t.repeat.set(Math.max(1,Math.round(w/3)),Math.max(1,Math.round(h/3)));
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true}));
+    m.position.set(x,y,z);m.rotation.y=ry;scene.add(m);
+  };
+  function bldg(x,z,w,d,h,col,y0){
+    y0=y0===undefined?Y:y0;PN('rock');addBox(x,z,w,h,d,col,y0);PN(null);
+    const wy=y0+h/2+1,wh=h-3;if(wh<2)return;
+    face(x,wy,z+d/2+0.03,w-1,wh,0);face(x,wy,z-d/2-0.03,w-1,wh,Math.PI);
+    face(x+w/2+0.03,wy,z,d-1,wh,Math.PI/2);face(x-w/2-0.03,wy,z,d-1,wh,-Math.PI/2);
   }
-  const road=new THREE.Mesh(new THREE.PlaneGeometry(66,66),lm(0x36363c));
-  road.rotation.x=-Math.PI/2;road.position.y=CITY_Y;scene.add(road);
-  const pal=[0xc9a98a,0x9fb4c8,0xd0c27a,0xb87b6a,0x9bb89a,0xc4c4cc,0xa58fb8];
-  for(const bx of[-20,0,20])for(const bz of[-20,0,20]){
-    addBox(bx,bz,14,0.15,14,0x9a9a95,CITY_Y);               // sidewalk
-    if(bx===0&&bz===0){bldg(0,0,5,20,5,0xc4c4cc);continue;} // central tower
-    for(const qx of[-1,1])for(const qz of[-1,1]){
-      if(rnd()<0.18)continue;                                 // open plaza
-      const w=5+rnd()*1.2,d=5+rnd()*1.2,h=rnd()<0.3?3.5+rnd()*2:6+rnd()*10;
-      bldg(bx+qx*3.5,bz+qz*3.5,w,h,d,pal[Math.floor(rnd()*pal.length)]);
-    }
-  }
-  // parked cars on the streets
-  const carCols=[0xcc3333,0x3366cc,0xe0c020,0x33aa55,0xeeeeee,0x222222];
-  for(let i=0;i<14;i++){
-    const alongX=rnd()<0.5,t=(rnd()-.5)*50,line=(rnd()<.5?-10:10)+(rnd()<.5?-1.6:1.6);
-    if(Math.abs(Math.abs(t)-10)<4)continue;
-    addBox(alongX?t:line,alongX?line:t,alongX?4:1.8,1.2,alongX?1.8:4,carCols[i%6],CITY_Y);
-  }
-  portalAt(CITY_EXIT.x,CITY_Y,CITY_EXIT.z,0x66ffee,'FOREST');
+  const tank=(x,y,z)=>{PN('planks');cyl(x,y,z,0.9,1.6,0x6b4423);PN('rock');addCone(x,z,1.1,0.8,y+1.6,false,0x3a3a40);PN(null);};
+  const ac=(x,y,z)=>{PN('rock');addBox(x,z,1.4,0.7,1.1,0x777780,y);PN(null);};
+  // sidewalks under every block (no collision, just trim)
+  for(const bx of[-20,0,20])for(const bz of[-20,0,20])pm(BG(16,0.06,16),0x9a9a95,bx,Y+0.03,bz,'rock');
+  // block (-20,-20): the tall glass tower
+  bldg(-20,-20,10,10,34,0x55555a);PN('rock');addBox(-20,-20,0.3,6,0.3,0x3a3a40,Y+34);PN(null);glow(new THREE.SphereGeometry(0.3,8,6),0xff3333,-20,Y+40.2,-20);
+  // (0,-20): two towers side by side
+  bldg(-3,-20,6,12,16,0x777780);bldg(3.2,-20,6,12,22,0x9a9a95);
+  // (20,-20): L shape
+  bldg(20,-24,14,6,12,0x777780);bldg(24,-18,6,8,20,0x55555a);tank(18,Y+12,-24);
+  // (-20,0): park roof building
+  bldg(-20,0,14,14,10,0x9a9a95);for(const [x,z] of[[-24,-4],[-16,4],[-24,4]]){PN('grass');addBox(x,z,3,0.5,3,0x2f8a2f,Y+10);PN(null);}
+  tank(-16,Y+10,-4);ac(-22,Y+10,1);
+  // (20,0): three slabs stepping up like giant stairs
+  bldg(20,-4.6,14,4.6,8,0x777780);bldg(20,0,14,4.6,14,0x9a9a95);bldg(20,4.6,14,4.6,20,0x55555a);ac(17,Y+8,-4.6);ac(23,Y+14,0);
+  // (-20,20): low shopping mall with a big sign
+  bldg(-20,20,14,14,5,0x9a9a95);bigSign('MEGA MALL',-20,Y+3.6,12.9,8,1.4,'#ffdd55','#7a1c1c',Math.PI,120);
+  for(const [x,z] of[[-24,16],[-16,16],[-24,24],[-16,24]])ac(x,Y+5,z);
+  // (0,20): two buildings the skybridge hangs off
+  bldg(-3,20,6,12,18,0x777780);bldg(3.4,20,5.4,12,12,0x9a9a95);
+  // (20,20): the second tall tower, with the bridge reaching across the spawn street
+  bldg(20,20,14,10,26,0x55555a);tank(24,Y+26,20);
+  PN('planks');addBox(9.7,18,7.6,0.4,2.4,0x4a3320,Y+11);addBox(9.7,16.9,7.6,0.9,0.2,0x4a3320,Y+11.4);addBox(9.7,19.1,7.6,0.9,0.2,0x4a3320,Y+11.4);PN(null);
+  // plaza (0,0): paving, clock tower with a ledge spiral, fountain, benches
+  PN('rock');addBox(0,0,14,0.15,14,0xb0b0a8,Y);
+  addBox(0,0,4,22,4,0x9a9a95,Y);addCone(0,0,3.4,4,Y+22,false,0x4a1a14);
+  const L=[[2.7,0,3],[0,2.7,6],[-2.7,0,9],[0,-2.7,12],[2.7,0,15],[0,2.7,18]];   // ledges wind around the shaft
+  for(const [x,z,h] of L)addBox(x,z,1.7,0.35,1.7,0xb0b0a8,Y+h);
+  for(const [x,z,w,d] of[[-5,3,4,0.7],[5,-3,4,0.7],[-4,-5,0.7,3.5]])addBox(x,z,w,0.5,d,0x6b4423,Y);
+  PN(null);
+  for(const [fx,fz,ry] of[[0,2.06,0],[0,-2.06,Math.PI],[2.06,0,Math.PI/2],[-2.06,0,-Math.PI/2]]){
+    const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');
+    g.fillStyle='#f4efe0';g.beginPath();g.arc(64,64,60,0,6.283);g.fill();g.strokeStyle='#222';g.lineWidth=5;g.stroke();
+    g.beginPath();g.moveTo(64,64);g.lineTo(64,22);g.moveTo(64,64);g.lineTo(92,74);g.stroke();
+    const m=new THREE.Mesh(new THREE.CircleGeometry(1.6,20),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));
+    m.position.set(fx,Y+18,fz);m.rotation.y=ry;scene.add(m);}
+  PN('rock');cyl(0,Y,-5.4,2.6,0.6,0xb0b0a8);solid(0,-5.4,4.4,0.6,4.4,Y);PN(null);
+  pm(new THREE.CylinderGeometry(2.2,2.2,0.06,18),0x2a90d6,0,Y+0.62,-5.4);PN('rock');cyl(0,Y,-5.4,0.25,1.6,0xb0b0a8);PN(null);
+  glow(new THREE.SphereGeometry(0.35,8,6),0x66ddff,0,Y+1.9,-5.4,0.7);
+  // lamp posts at the street corners
+  for(const ix of[-10,10])for(const iz of[-10,10])for(const sx of[-1,1])for(const sz of[-1,1]){
+    const x=ix+sx*2.7,z=iz+sz*2.7;PN('rock');addBox(x,z,0.18,4,0.18,0x3a3a40,Y);PN(null);
+    glow(new THREE.SphereGeometry(0.22,8,6),0xffe9a0,x,Y+4.15,z);}
+  pl(10,Y+6,10,0xffe9a0,20);pl(-10,Y+6,-10,0xffe9a0,20);pl(10,Y+6,-10,0xffe9a0,20);pl(-10,Y+6,10,0xffe9a0,20);
+  // parked cars (fixed): you can hop across their roofs
+  const cars=[[10,-14,0xcc3333,1],[10,-4,0x3366cc,1],[10,4,0xe0c020,1],[-10,-16,0x33aa55,1],[-10,8,0xeeeeee,1],[-10,16,0xcc3333,1],[-16,10,0x3366cc,0],[16,-10,0xe0c020,0],[-4,10,0x33aa55,0],[4,-10,0x222222,0]];
+  for(const [x,z,c,zz] of cars){PN('road');
+    const w=zz?1.8:4,d=zz?4:1.8;addBox(x,z,w,1.0,d,c,Y);addBox(x,z,zz?1.6:2.2,0.55,zz?2.2:1.6,c,Y+1.0);PN(null);
+    glow(BG(zz?1.7:0.05,0.2,zz?0.05:1.7),0xfff0c0,x+(zz?0:2),Y+0.55,z+(zz?2:0));}
+  // dashed street lines
+  for(const s of[-10,10])for(let t=-28;t<28;t+=4){if(Math.abs(t)<8&&Math.abs(s)<8)continue;
+    pm(BG(0.2,0.03,1.6),0xf0f0f0,s,Y+0.03,t,'road');pm(BG(1.6,0.03,0.2),0xf0f0f0,t,Y+0.03,s,'road');}
+  booth('city');
+  PN(null);
 }
 
-// ===== beach / heaven / hell / cure maps =====
-function mapFloor(y,col,basic){const m=new THREE.Mesh(new THREE.PlaneGeometry(66,66),basic?new THREE.MeshBasicMaterial({color:col}):lm(col));m.rotation.x=-Math.PI/2;m.position.y=y;scene.add(m);}
-function pl(x,y,z,col,r){const l=new THREE.PointLight(col,1.2,r||30);l.position.set(x,y,z);scene.add(l);}
-const okAt=(m,x,z)=>Math.hypot(x-PORT[m].e.x,z-PORT[m].e.z)>4&&Math.hypot(x-PORT[m].sp.x,z-PORT[m].sp.z)>4;
-const R=(a,b)=>a+rnd()*(b-a);
-const LAVA=[],inLava=(x,z)=>LAVA.some(l=>Math.abs(x-l.x)<l.w/2&&Math.abs(z-l.z)<l.d/2);
-{ // beach
-  const Y=MAPS.beach.floor;mapFloor(Y,0xe8d9a0);
-  const w=new THREE.Mesh(new THREE.PlaneGeometry(66,26),new THREE.MeshLambertMaterial({color:0x2a90d6,transparent:true,opacity:0.8}));
-  w.rotation.x=-Math.PI/2;w.position.set(0,Y+0.04,-18);scene.add(w);
-  for(let i=0;i<12;i++){
-    const x=R(-28,28),z=R(-2,28),h=R(4,6.5);if(!okAt('beach',x,z))continue;
-    addBox(x,z,0.5,h,0.5,0x8a6a3a,Y);
-    for(let k=0;k<3;k++){const l=new THREE.Mesh(new THREE.SphereGeometry(1.5,8,6),lm(0x2f9a3a));l.scale.set(1,0.25,1);l.position.set(x+R(-1,1),Y+h+0.1,z+R(-1,1));scene.add(l);}
+{ // beach: pier + diving tower, lighthouse island, shipwreck, volleyball, tiki bar, dunes
+  const Y=MAPS.beach.floor;
+  const fl=pm(new THREE.PlaneGeometry(66,66),0xe8d9a0,0,Y,0);fl.rotation.x=-Math.PI/2;
+  const sea=pm(new THREE.PlaneGeometry(66,24),0x2a90d6,0,Y+0.05,-18);sea.rotation.x=-Math.PI/2;sea.material.transparent=true;sea.material.opacity=0.85;
+  // pier running out to sea, with a diving tower at the end
+  PN('planks');
+  for(let z=-4;z>-24;z-=2){addBox(0,z-1,3.2,0.3,1.85,0x8a6a3a,Y+0.9);}
+  for(let z=-5;z>-24;z-=4)for(const sx of[-1.4,1.4])addBox(sx,z,0.3,1.2,0.3,0x6b4423,Y);
+  for(const sx of[-1.5,1.5])addBox(sx,-14,0.12,0.8,20,0x6b4423,Y+1.2);
+  addBox(0,-4,3.2,0.45,1.5,0x8a6a3a,Y);addBox(0,-5.2,3.2,0.9,1,0x8a6a3a,Y);       // ramp up onto the pier
+  // diving tower
+  addBox(0,-25,4.4,5.6,4.4,0x6b4423,Y);addBox(0,-25,5,0.4,5,0x8a6a3a,Y+5.6);
+  for(let i=0;i<5;i++)addBox(-3.3,-22.4-i*0.9,1.4,(i+1)*1.0,0.9,0x8a6a3a,Y);
+  addBox(0,-27.2,1.6,0.25,2.0,0x4da6ff,Y+5.95);                                   // diving board
+  PN(null);
+  // lighthouse island
+  PN('planks');cyl(-19,Y,-20,6.5,1.1,0xe8d9a0,null,18);solid(-19,-20,9,1.1,9,Y);PN('rock');
+  for(let i=0;i<7;i++)addBox(-19,-20,3.4-i*0.12,2,3.4-i*0.12,i%2?0xdddddd:0xcc3333,Y+1.1+i*2);
+  addBox(-19,-20,4.6,0.3,4.6,0x3a3a40,Y+15.1);PN(null);
+  glow(new THREE.CylinderGeometry(0.9,0.9,1.3,10),0xffee88,-19,Y+16.2,-20);
+  pm(new THREE.ConeGeometry(1.5,1.2,8),0xcc3333,-19,Y+17.4,-20);pl(-19,Y+16.5,-20,0xffee88,26);
+  // floating log hops from the pier to the island
+  PN('planks');for(const [x,z] of[[-4,-13],[-8,-14.5],[-12,-16.5],[-15,-18.2]])addBox(x,z,2.2,0.5,1.2,0x6b4a2a,Y);PN(null);
+  // shipwreck: hull, ribs, mast with a crow's nest
+  PN('planks');
+  const WX=18,WZ=-13;
+  addBox(WX,WZ,3.4,0.4,9,0x5a3a20,Y+0.2);addBox(WX-1.6,WZ,0.4,1.8,9,0x5a3a20,Y);addBox(WX+1.6,WZ,0.4,2.6,6,0x5a3a20,Y);
+  for(const dz of[-3,-1,1,3])addBox(WX-1.45,WZ+dz,0.2,3.2,0.25,0x4a3828,Y);
+  addBox(WX,WZ-1,0.35,9,0.35,0x4a3828,Y);addBox(WX,WZ-1,2.6,0.3,2.6,0x5a3a20,Y+6.5);
+  addBox(WX,WZ+3.7,2,3,1.4,0x5a3a20,Y);PN(null);
+  // volleyball court
+  const VX=-12,VZ=10;
+  PN('planks');for(const dx of[-3.2,3.2])addBox(VX+dx,VZ,0.2,2.4,0.2,0xdddddd,Y);PN(null);
+  glow(BG(6.2,0.9,0.03),0xffffff,VX,Y+2,VZ,0.5);
+  for(const [dx,dz,w,d] of[[0,0,0.12,8],[-4.5,0,0.12,8],[4.5,0,0.12,8],[0,-4,9,0.12],[0,4,9,0.12]])pm(BG(w,0.02,d),0xf0f0f0,VX+dx,Y+0.03,VZ+dz,'planks');
+  ball(VX+1.5,Y+0.3,VZ+2,0.28,0xff5555,null);
+  // tiki bar
+  const TX=14,TZ=12;
+  PN('planks');addBox(TX,TZ,6,1.1,1.5,0x8a6a3a,Y);
+  for(const [dx,dz] of[[-3,-1.4],[3,-1.4],[-3,2.6],[3,2.6]])addBox(TX+dx,TZ+dz,0.3,3.2,0.3,0x6b4423,Y);
+  for(let i=0;i<4;i++)cyl(TX-2.2+i*1.5,Y,TZ-1.5,0.3,0.7,0x6b4423,null,8);
+  PN(null);
+  pm(new THREE.ConeGeometry(4.8,2,8),0xc8a050,TX,Y+4.2,TZ+0.6,'planks');
+  bigSign('TIKI BAR',TX,Y+2.6,TZ-1.45,3,0.8,'#ffdd55','#4a2a10',Math.PI,110);
+  // dunes
+  PN('planks');
+  for(const [x,z,s] of[[-22,18,1],[22,24,0.8],[-4,-1,0.6]]){
+    addBox(x,z,9*s,1.1,9*s,0xe8d9a0,Y);addBox(x,z,6*s,2.2,6*s,0xe8d9a0,Y);addBox(x,z,3*s,3.3,3*s,0xe8d9a0,Y);}
+  // umbrellas, towels, surfboards (fixed)
+  const uc=[0xff4d4d,0x4da6ff,0xffd84d,0xff4d4d,0x4da6ff];
+  [[-6,16],[4,14],[8,22],[-16,24],[-2,24]].forEach(([x,z],i)=>{
+    addBox(x,z,0.15,2,0.15,0xdddddd,Y);pm(new THREE.ConeGeometry(1.6,0.7,8),uc[i],x,Y+2.35,z,'planks');
+    pm(BG(1.2,0.03,2.2),i%2?0xffd84d:0x3d8aa5,x+1.5,Y+0.03,z,'planks');});
+  [[-8,-2,0x44aacc],[-6.6,-2.2,0xff55cc],[7,-1,0xffe066]].forEach(([x,z,c])=>{const m=pm(BG(0.5,2.4,0.08),c,x,Y+1.0,z,'planks');m.rotation.z=0.12;});
+  PN(null);
+  // palms (fixed positions)
+  for(const [x,z,h] of[[-24,8,5.5],[-20,-3,6],[24,2,5.5],[20,18,6.5],[8,6,5],[-9,22,5.8],[26,12,5],[-27,26,6]]){
+    PN('planks');addBox(x,z,0.4,h,0.4,0x8a6a48,Y);PN('grass');
+    for(let k=0;k<6;k++){const a=k*1.047,m=pm(BG(2.8,0.08,0.55),0x2f8a2f,x+Math.cos(a)*1.2,Y+h+0.1,z+Math.sin(a)*1.2);m.rotation.y=-a;}
+    PN(null);}
+  // buoys
+  for(const [x,z,c] of[[-8,-27,0xff5555],[10,-24,0xffffff],[-26,-8,0xff5555],[24,-26,0xffffff]]){
+    const b=new THREE.Mesh(new THREE.SphereGeometry(0.4,8,6),new THREE.MeshBasicMaterial({color:c===0xffffff?0xf0f0ff:0xff6655}));b.position.set(x,Y+0.25,z);scene.add(b);}
+  pl(0,Y+12,0,0xfff0cc,60);
+  booth('beach');
+  PN(null);
+}
+
+{ // heaven: grand staircase to the pearly gates, a throne room, a climbable rainbow, and a floating path to the harp island
+  const Y=MAPS.heaven.floor;
+  const fl=pm(new THREE.PlaneGeometry(66,66),0xfdfdff,0,Y,0);fl.rotation.x=-Math.PI/2;
+  const MB=0xf4efe0,GD=0xffd84a;
+  // cloud mounds (plain white = cloud texture)
+  for(const [x,z,s] of[[-24,-10,1],[-27,20,0.8],[10,-26,1.1],[26,0,0.9],[-26,10,0.7],[4,26,0.6]]){
+    addBox(x,z,8*s,1.2,6*s,0xffffff,Y);addBox(x+1,z,5*s,2.4,4*s,0xffffff,Y);addBox(x+0.5,z-0.5,2.6*s,3.4,2.4*s,0xffffff,Y);}
+  // the grand staircase (soft cloud steps) up to the gates
+  for(let i=0;i<16;i++)addBox(0,15.4-i*1.25,12,(i+1)*0.5,1.25,i%2?0xfff0c0:0xffffff,Y);
+  PN('rock');
+  for(const sz of[12,8,4,0])for(const sx of[-1,1]){addBox(sx*7.4,sz,1,6,1,MB,Y);addBox(sx*7.4,sz,1.5,0.4,1.5,GD,Y+6);}
+  // top terrace + pearly gates
+  addBox(0,-16.5,16,0.5,27,MB,Y+7.5);addBox(0,-16.5,13,7.5,27,0xfff0c0,Y);
+  for(const sx of[-1,1]){addBox(sx*5.2,-14.4,1.8,9,1.8,GD,Y+8);addBox(sx*2.2,-14.4,0.35,6,0.35,GD,Y+8);}
+  addBox(0,-14.4,12.2,1.2,1.6,GD,Y+16);
+  PN(null);
+  bigSign('HEAVEN',0,Y+17.7,-14.4,6,1.2,'#8a6a00','#fffbe0',0,150);
+  // throne room: marble columns, dais, throne
+  PN('rock');
+  for(const sx of[-1,1])for(const sz of[-17,-22,-27])addBox(sx*7,sz,1.2,7,1.2,MB,Y+8);
+  addBox(0,-24,10,0.9,7,MB,Y+8);addBox(0,-25,6,0.9,5,MB,Y+8.9);addBox(0,-25.5,4,0.9,3.4,MB,Y+9.8);
+  addBox(0,-27,3.2,2.6,0.6,GD,Y+10.7);addBox(-1.5,-25.8,0.5,1,0.5,GD,Y+10.7);addBox(1.5,-25.8,0.5,1,0.5,GD,Y+10.7);
+  PN(null);
+  const halo=glow(new THREE.TorusGeometry(1.2,0.1,8,24),0xffee88,0,Y+14.6,-27);halo.rotation.x=Math.PI/2;
+  // rainbow arch you can run up and over
+  const RX=-18,RZ=8,band=[0xff3b3b,0xff9a2a,0xffe066,0x55cc55,0x3399ff,0x4455cc,0xaa55dd];
+  PN('planks');
+  for(let i=0;i<=13;i++){const a=i*Math.PI/13,x=RX+Math.cos(a)*7,y=Math.sin(a)*7;
+    for(let b=0;b<7;b++)addBox(x,RZ+(b-3),2.1,0.7,1,band[b],Y+y);}
+  PN(null);
+  // floating path to the harp island
+  PN(null);
+  const path=[[10,14,2],[14,9,3.6],[18,4,5.2],[21,-2,6.8],[22,-8.5,8.4],[22,-15,10]];
+  for(const [x,z,y] of path){addBox(x,z,4.2,0.6,4.2,0xffffff,Y+y);}
+  addBox(22,-22,9,1,8,0xffffff,Y+10.5);
+  PN('rock');
+  addBox(20,-22,0.3,3.6,0.3,GD,Y+11.5);addBox(24.2,-22,0.3,2.4,0.3,GD,Y+11.5);addBox(22,-22,4.5,0.3,0.3,GD,Y+14.8);
+  PN(null);
+  for(let i=0;i<7;i++)glow(BG(0.04,2.6-i*0.2,0.04),0xffffff,20.6+i*0.55,Y+11.5+(2.6-i*0.2)/2,-22);
+  pl(22,Y+15,-22,0xfff2a0,24);
+  // light beams + sun
+  for(const [x,z] of[[-8,-12],[8,-12],[-14,-2],[16,14]])glow(new THREE.CylinderGeometry(1.6,1.6,30,12,1,true),0xfff6c0,x,Y+15,z,0.12);
+  pl(0,Y+20,0,0xfff6d0,80);pl(0,Y+6,14,0xffffff,40);
+  booth('heaven');
+  PN(null);
+}
+
+{ // hell: a lava river with a bridge and stepping stones, a skull mountain, a lava pool island, obsidian spires
+  const Y=MAPS.hell.floor;
+  const fl=pm(new THREE.PlaneGeometry(66,66),0x2a0a06,0,Y,0,'road');fl.rotation.x=-Math.PI/2;
+  const lava=(x,z,w,d)=>{LAVA.push({x,z,w,d});const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({color:0xff4a10}));m.rotation.x=-Math.PI/2;m.position.set(x,Y+0.05,z);scene.add(m);};
+  lava(0,0,66,8);                       // the river
+  lava(-18,-18,10,10);lava(20,-12,7,7); // pools
+  const OB=0x15090a,RK=0x3a1410,BONE=0xddccbb;
+  // bridge at x=-8 with ramps, stepping stones at x=8..18
+  PN('planks');
+  addBox(-8,5.1,3,0.4,1.4,0x4a3828,Y);addBox(-8,4.2,3,0.8,0.9,0x4a3828,Y);
+  addBox(-8,0,3,0.2,8,0x4a3828,Y+0.6);
+  addBox(-8,-5.1,3,0.4,1.4,0x4a3828,Y);addBox(-8,-4.2,3,0.8,0.9,0x4a3828,Y);
+  for(const sx of[-1.6,1.6])for(const z of[-3.5,0,3.5])addBox(-8+sx,z,0.2,1.2,0.2,0x3a2a1a,Y+0.8);
+  PN('rock');
+  for(const [x,z] of[[7,3.2],[10,1.2],[13,-1.2],[16,-3.2]])addBox(x,z,1.8,0.75,1.8,OB,Y);
+  // southern bank: spikes, a gate, the way in
+  for(const [x,z,h] of[[-26,10,2.4],[-14,12,3],[-4,9,2.2],[6,10,2.8],[14,14,3.4],[24,9,2.6],[-8,17,2.2],[10,19,3]])addCone(x,z,0.7,h,Y,false,RK);
+  addBox(-27,24,2,9,2,OB,Y);addBox(-17,24,2,9,2,OB,Y);addBox(-22,24,12,1.6,2,OB,Y+9);
+  PN(null);
+  bigSign('ABANDON ALL HOPE',-22,Y+9.8,22.9,11,1.2,'#ff7a3a','#1a0502',Math.PI,95);
+  // skull mountain: stepped, climbable, with a lava fall pouring into the pool
+  PN('rock');
+  addBox(0,-20,26,2,14,RK,Y);addBox(0,-21,20,2,10,RK,Y+2);addBox(0,-22,14,2,7,RK,Y+4);addBox(0,-23,9,2,5,RK,Y+6);
+  addBox(0,-24,5.6,1.6,4,OB,Y+8);
+  PN(null);
+  ball(0,Y+11.1,-24,2.5,BONE,'rock');
+  for(const sx of[-1,1]){glow(new THREE.SphereGeometry(0.62,8,6),0xff6a1a,sx*0.95,Y+11.4,-21.9);}
+  pm(BG(1,1,0.8),OB,0,Y+9.9,-21.8,'rock');
+  glow(BG(0.25,2.2,4),0xff6a1a,-13.1,Y+1.1,-18,0.9);          // lava fall pouring off the mountain into the pool
+  // obsidian spires (fixed)
+  for(const [x,z,h,w] of[[-26,-8,9,1.6],[-24,-26,12,2],[24,-26,10,1.8],[27,-6,7,1.5],[14,-26,8,1.4],[-12,-9,6,1.3],[12,-8,5,1.2],[26,16,6,1.5],[-28,18,5,1.3]])
+    {PN('rock');addBox(x,z,w,h,w,OB,Y);PN(null);addCone(x,z,w*0.75,2.6,Y+h,false,OB);}
+  // ember pillars with fire cones
+  for(const [x,z] of[[-4,-6],[4,-8],[-2,6],[2,12],[-12,6]]){addBox(x,z,0.8,1.2,0.8,RK,Y);glow(new THREE.ConeGeometry(0.45,1.2,6),0xff8800,x,Y+1.8,z);}
+  pl(0,Y+3,0,0xff4410,36);pl(-18,Y+4,-18,0xff5520,24);pl(0,Y+12,-22,0xff5520,28);pl(-22,Y+6,20,0xff7a3a,22);
+  booth('hell');
+  PN(null);
+}
+
+{ // cure lab: a stepped tower with the cure on top, stairs up each tier, catwalks from two side towers, crates and glowing tubes
+  const Y=MAPS.cure.floor;
+  const fl=pm(new THREE.PlaneGeometry(66,66),0x5a7a8a,0,Y,0,'rock');fl.rotation.x=-Math.PI/2;
+  const ST=0x2d6a82,ST2=0x3d8aa5,MT=0x5a7a8a;
+  PN('rock');
+  addBox(0,0,22,3.5,22,ST,Y);addBox(0,0,16,3.5,16,ST2,Y+3.5);addBox(0,0,10,3.5,10,ST,Y+7);addBox(0,0,5,3.5,5,ST2,Y+10.5);
+  stairs(0,15,'-z',7,3,0.5,0.6,Y,MT);                      // floor -> tier 1 (south side)
+  stairs(10.9,0,'-x',7,3,0.5,0.4,Y+3.5,MT);                // tier 1 -> tier 2 (east side)
+  stairs(0,-7.9,'+z',7,3,0.5,0.4,Y+7,MT);                  // tier 2 -> tier 3 (north side)
+  stairs(-4.9,0,'+x',7,3,0.5,0.4,Y+10.5,MT);               // tier 3 -> top (west side)
+  // side towers with catwalks to tier 2
+  for(const sx of[-1,1]){
+    addBox(sx*22,0,4,7,4,ST,Y);
+    stairs(sx*22,9.7,'-z',14,2.5,0.5,0.55,Y,MT);
+    addBox(sx*14,0,12,0.3,2.5,MT,Y+6.7);
+    for(const dz of[-1.2,1.2])addBox(sx*14,dz,12,0.7,0.12,MT,Y+7);
   }
-  for(let i=0;i<6;i++){const x=R(-26,26),z=R(0,26);if(!okAt('beach',x,z))continue;addBox(x,z,0.15,2,0.15,0xdddddd,Y);addCone(x,z,1.5,0.7,Y+2,false,[0xff4d4d,0x4da6ff,0xffd84d][i%3]);}
-  for(let i=0;i<4;i++){const x=R(-24,24),z=R(2,24);if(!okAt('beach',x,z))continue;addBox(x,z,2.4,1,2.4,0xd8c488,Y);addBox(x,z,1.4,0.9,1.4,0xcdb97a,Y+1);}
-  addBox(0,-1.5,3,0.8,1.5,0x8a6a3a,Y);addBox(0,-12,3,0.5,18,0x8a6a3a,Y+1.2); // pier
-  for(const sz of[-4,-10,-16,-20])for(const sx of[-1.3,1.3])addBox(sx,sz,0.4,1.2,0.4,0x6b4a2a,Y);
-  addBox(14,8,3,0.3,3,0xffffff,Y+3);                                          // lifeguard tower
-  for(const a of[-1,1])for(const b of[-1,1])addBox(14+a*1.2,8+b*1.2,0.3,3,0.3,0xff5555,Y);
-  portalAt(PORT.beach.e.x,Y,PORT.beach.e.z,0x66ffee,'FOREST');
-}
-{ // heaven
-  const Y=MAPS.heaven.floor;mapFloor(Y,0xfdfdff,true);
-  for(let i=0;i<22;i++){const x=R(-27,27),z=R(-27,27);if(okAt('heaven',x,z))addBox(x,z,R(3,7),0.8,R(3,7),0xffffff,Y+R(1,14));}
-  for(let i=0;i<8;i++){const x=Math.cos(i*0.785)*15,z=Math.sin(i*0.785)*15;if(okAt('heaven',x,z))addBox(x,z,1.2,R(6,10),1.2,0xffd84a,Y);}
-  for(const sx of[-3,3])addBox(sx,-12,1.5,12,1.5,0xffd84a,Y);
-  addBox(0,-12,9,1.5,1.5,0xffd84a,Y+12);
-  for(let i=0;i<16;i++)addBox(-18,-20+i*1.4,3,(i+1)*0.5,1.4,0xfff0c0,Y);
-  addBox(-18,4.5,6,0.5,6,0xffd84a,Y+7.5);
-  const hl=new THREE.Mesh(new THREE.TorusGeometry(3,0.15,8,32),new THREE.MeshBasicMaterial({color:0xffe066}));hl.position.set(0,Y+17,-12);scene.add(hl);
-  portalAt(PORT.heaven.e.x,Y,PORT.heaven.e.z,0x66ffee,'FOREST');
-}
-{ // hell
-  const Y=MAPS.hell.floor;mapFloor(Y,0x2a0a06);
-  for(let i=0;i<7;i++){
-    const x=R(-24,24),z=R(-24,24),w=R(5,10),d=R(5,10);
-    if(Math.abs(x)<w/2+5&&Math.abs(z-8)<d/2+5)continue;
-    if(Math.hypot(x-PORT.hell.e.x,z-PORT.hell.e.z)<w/2+6)continue;
-    LAVA.push({x,z,w,d});
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshBasicMaterial({color:0xff4a10}));
-    m.rotation.x=-Math.PI/2;m.position.set(x,Y+0.03,z);scene.add(m);
-  }
-  for(let i=0;i<10;i++){const x=R(-27,27),z=R(-27,27);if(okAt('hell',x,z)&&!inLava(x,z))addBox(x,z,R(1.5,2.5),R(5,13),R(1.5,2.5),0x15090a,Y);}
-  for(let i=0;i<14;i++){const x=R(-27,27),z=R(-27,27);if(okAt('hell',x,z)&&!inLava(x,z))addCone(x,z,R(0.6,1.4),R(2,6),Y,false,0x3a1410);}
-  for(let i=0;i<9;i++)addBox(R(-26,26),R(-26,26),3,0.6,3,0x4a1a14,Y+R(2,8));
-  pl(-10,Y+4,-10,0xff4a10);pl(12,Y+4,6,0xff4a10);pl(0,Y+4,-20,0xff6a20);
-  portalAt(PORT.hell.e.x,Y,PORT.hell.e.z,0x66ffee,'FOREST');
-}
-{ // the cure lab (Infection only)
-  const Y=MAPS.cure.floor;mapFloor(Y,0x1c3a4a);
-  [10,8,6,4].forEach((w,i)=>addBox(0,0,w,3.5,w,i%2?0x2d6a82:0x3d8aa5,Y+i*3.5));
+  // crates and machines (fixed)
+  PN('planks');
+  for(const [x,z,s,n] of[[-14,12,1.8,1],[-12,12,1.8,2],[-13,14,1.8,1],[14,14,1.8,1],[14,16,1.8,2],[-20,-14,2,1],[-20,-16,2,2],[20,-16,2,1],[22,-14,2,2],[-6,-20,1.8,1],[8,-22,1.8,1]])
+    for(let k=0;k<n;k++)addBox(x,z,s,s,s,0x7a5a3a,Y+k*s);
+  PN('rock');
+  for(const [x,z] of[[-16,-6],[16,-6],[-16,24],[18,26]]){addBox(x,z,3,2.4,2,MT,Y);glow(BG(2.4,1,0.05),0x44ff88,x,Y+1.4,z+1.04);}
+  PN(null);
+  // glowing tubes + pipes
+  for(const [x,z,c] of[[-9,-12,0x44ff88],[9,-12,0x44aacc],[-24,-4,0x44ff88],[24,4,0x44aacc],[-5,18,0x44ff88],[5,18,0x44aacc]]){
+    glow(new THREE.CylinderGeometry(0.7,0.7,5,12),c,x,Y+2.5,z,0.55);
+    PN('rock');addBox(x,z,1.6,0.3,1.6,0x3a3a40,Y);addBox(x,z,1.6,0.3,1.6,0x3a3a40,Y+5);PN(null);
+    pl(x,Y+3,z,c,10);}
+  PN('rock');for(const z of[-27,-9,9,27])addBox(0,z,60,0.5,0.5,0x3a3a40,Y+(z>0?9:8));PN(null);
+  // the cure itself
   CUREPOS.set(0,Y+14.8,0);
   const v=new THREE.Mesh(new THREE.SphereGeometry(0.3,12,10),new THREE.MeshBasicMaterial({color:0x44ff88}));v.position.copy(CUREPOS);scene.add(v);
-  pl(0,Y+17,0,0x44ff88,30);label('THE CURE',0,Y+17.5,0,'#44ff88');
-  for(let i=0;i<14;i++){const x=R(-27,27),z=R(-27,27);if(Math.hypot(x,z)>8&&okAt('cure',x,z))addBox(x,z,R(1.5,3.5),R(1,4),R(1.5,3.5),0x5a7a8a,Y);}
-  for(let i=0;i<8;i++){const x=R(-26,26),z=R(-26,26);if(Math.hypot(x,z)>8)addBox(x,z,3,0.5,3,0x44aacc,Y+R(2,8));}
-  portalAt(PORT.cure.e.x,Y,PORT.cure.e.z,0x66ffee,'FOREST');
+  pl(0,Y+16,0,0x44ff88,26);pl(0,Y+6,18,0xaaddff,40);pl(0,Y+8,-18,0xaaddff,40);
+  booth('cure');
+  PN(null);
+}
+
+{ // the tutorial (new players start here once; PC: Up Up Down Down Right brings you back)
+  const Y=MAPS.tutorial.floor;mapFloor(Y,0x4a7a2a);
+  function sign(x,z,ry,title,lines){
+    const c=document.createElement('canvas');c.width=512;c.height=320;const g=c.getContext('2d');
+    g.fillStyle='#10230f';g.fillRect(0,0,512,320);g.strokeStyle='#8bd22a';g.lineWidth=6;g.strokeRect(6,6,500,308);
+    g.textAlign='center';g.fillStyle='#8bd22a';g.font='bold 34px sans-serif';g.fillText(title,256,58);
+    g.fillStyle='#eaffc8';g.font='25px sans-serif';
+    lines.forEach((l,i)=>g.fillText(l,256,104+i*36));
+    const grp=new THREE.Group();grp.position.set(x,Y+2.1,z);grp.rotation.y=ry;scene.add(grp);
+    grp.add(new THREE.Mesh(new THREE.BoxGeometry(4.2,2.7,0.12),lm(0x5e4124)));
+    const pn=new THREE.Mesh(new THREE.PlaneGeometry(4,2.5),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));
+    pn.position.z=0.07;grp.add(pn);
+    addBox(x,z,0.25,0.8,0.25,0x4a3320,Y);
+  }
+  const L=Math.PI/2,Rr=-Math.PI/2;
+  sign(-6,18,L,'WELCOME, GORILLA!',['Swing your arms and push off','the ground, walls and trees','to move. Follow the path!','','Help: PC press L, VR press B']);
+  sign(6,12,Rr,'FART BOOST',['VR: press A, X or Y','PC: F, Shift or click','You boost where you look!','Every 100th fart is a','ROCKET FART!']);
+  sign(-6,6,L,'PC CONTROLS',['WASD to move','Mouse to look around','Space to jump','Hold Space on walls and trees','to climb them']);
+  sign(6,0,Rr,'THE TREEHOUSE',['Climb the stairs up the tree.','The desk computer sets your','name, room code, mode, badge','and color. Then drop in the','hole to explore the caves!']);
+  sign(-6,-6,L,'THE ELEVATOR',['At the desk computer pick','ELEVATOR to call a lift.','Step in, choose a map:','VR poke UP/DOWN/GO','PC Up/Down + Enter.']);
+  sign(6,-12,Rr,'GAME MODES',['CASUAL: just explore and fart.','INFECTION: if you are IT,','tag the others. Reach the','cure lab to become immune!']);
+  sign(-6,-18,L,'LEVELS',['Log in on the start page.','Farting earns levels and','unlocks badges.','(Guests cannot level up.)']);
+  sign(6,-23,Rr,'INSTRUCTIONS',['On PC press L to view','instructions!','And B on your Meta Quest','controller on VR!','Back here: PC Up Up Down Down Right']);
+  booth('tutorial');
+}
+
+{ // the elevator: called from the computer menu, it arrives on the deck, you pick a map on its wall panel and ride down
+  const CX=3.9,CZ=-11.6;
+  const g=new THREE.Group();g.position.set(CX,TH,CZ);g.visible=false;scene.add(g);
+  const part=(w,h,d,x,y,z,col,pat)=>{const m=new THREE.Mesh(BG(w,h,d),lm(col));m.position.set(x,y,z);if(pat)m.userData.pat=pat;g.add(m);return m;};
+  part(3.2,0.2,3.2,0,0,0,0x3a3a40,'rock');
+  part(0.15,3,3.2,1.5,1.5,0,0x55555a,'rock');
+  part(3.4,3,0.15,0,1.5,-1.5,0x55555a,'rock');part(3.4,3,0.15,0,1.5,1.5,0x55555a,'rock');
+  part(3.4,0.2,3.2,0,3.1,0,0x3a3a40,'rock');
+  part(0.2,0.3,3.2,-1.65,2.95,0,0x3a3a40,'rock');
+  const dl=part(0.1,2.7,1.5,-1.65,1.35,-0.75,0x8a8a92,'rock'),dr=part(0.1,2.7,1.5,-1.65,1.35,0.75,0x8a8a92,'rock');
+  const lamp=new THREE.Mesh(BG(2.4,0.1,0.3),new THREE.MeshBasicMaterial({color:0xfff2c0}));lamp.position.set(0,2.95,0);g.add(lamp);
+  const light=new THREE.PointLight(0xfff2d0,0.9,9);light.position.set(0,2.5,0);g.add(light);
+  // wall panel
+  const pc=document.createElement('canvas');pc.width=512;pc.height=384;
+  const ptex=new THREE.CanvasTexture(pc);
+  const panel=new THREE.Mesh(new THREE.PlaneGeometry(1.6,1.2),new THREE.MeshBasicMaterial({map:ptex}));
+  panel.position.set(0,1.6,-1.40);g.add(panel);
+  // fade-to-black for the ride (rides on the camera so it works in VR and on PC)
+  const fadeM=new THREE.Mesh(new THREE.PlaneGeometry(3,3),new THREE.MeshBasicMaterial({color:0x000000,transparent:true,opacity:0,depthTest:false}));
+  fadeM.position.set(0,0,-0.25);fadeM.renderOrder=998;fadeM.visible=false;camera.add(fadeM);
+  const MAPLIST=[['CAVE','cave'],['CITY','city'],['BEACH','beach'],['HEAVEN','heaven'],['HELL','hell'],['CURE LAB','cure']];
+  const list=()=>MAPLIST.filter(m=>m[1]!=='cure'||mode==='infection');
+  const cols=[
+    {minX:CX-1.6,maxX:CX+1.6,minZ:CZ-1.6,maxZ:CZ+1.6,minY:TH-0.1,top:TH+0.1},
+    {minX:CX-1.7,maxX:CX+1.7,minZ:CZ-1.575,maxZ:CZ-1.425,minY:TH,top:TH+3},
+    {minX:CX-1.7,maxX:CX+1.7,minZ:CZ+1.425,maxZ:CZ+1.575,minY:TH,top:TH+3},
+    {minX:CX+1.425,maxX:CX+1.575,minZ:CZ-1.6,maxZ:CZ+1.6,minY:TH,top:TH+3}];
+  const addCols=()=>cols.forEach(c=>{if(!boxes.includes(c))boxes.push(c);});
+  const rmCols=()=>cols.forEach(c=>{const i=boxes.indexOf(c);if(i>=0)boxes.splice(i,1);});
+  function inCab(){
+    camera.getWorldPosition(dv);
+    return curMap==='forest'&&Math.abs(dv.x-CX)<1.45&&Math.abs(dv.z-CZ)<1.45&&dv.y>TH&&dv.y<TH+3.2;
+  }
+  function drawCab(){
+    const L=list();if(CAB.sel>=L.length)CAB.sel=0;
+    const c=pc.getContext('2d');
+    c.fillStyle='#08161f';c.fillRect(0,0,512,384);c.strokeStyle='#8bd22a';c.lineWidth=6;c.strokeRect(5,5,502,374);
+    c.textAlign='left';c.fillStyle='#8bd22a';c.font='bold 30px sans-serif';c.fillText('ELEVATOR - PICK A MAP',20,46);
+    L.forEach((m,i)=>{const y=66+i*46,on=i===CAB.sel;
+      c.fillStyle=on?'#2f7a2f':'#12303a';c.fillRect(20,y,350,40);
+      c.fillStyle=on?'#ffffff':'#9fe8a0';c.font='bold 26px sans-serif';c.fillText((on?'> ':'  ')+m[0],34,y+29);});
+    const btn=(x,y,t,col)=>{c.fillStyle=col;c.fillRect(x,y,100,90);c.fillStyle='#ffffff';c.font='bold 40px sans-serif';c.textAlign='center';c.fillText(t,x+50,y+58);c.textAlign='left';};
+    btn(390,66,'UP','#2f4a5c');btn(390,166,'DOWN','#2f4a5c');btn(390,266,'GO','#2f9a3f');
+    c.fillStyle='#8bd22a';c.font='15px sans-serif';c.fillText('VR: poke the buttons    PC: Up / Down + Enter',20,372);
+    ptex.needsUpdate=true;
+  }
+  function hideCab(){g.visible=false;g.position.y=TH;rmCols();CAB.st='off';CAB.door=1;dl.position.z=-0.75;dr.position.z=0.75;fadeM.visible=false;}
+  CAB.toggle=function(){
+    if(CAB.st==='off'){g.visible=true;g.position.y=TH;addCols();CAB.st='open';CAB.door=1;CAB.sel=0;drawCab();note('ELEVATOR ARRIVED - STEP IN');}
+    else if(CAB.st==='open'){if(inCab())note('STEP OUT FIRST');else hideCab();}
+  };
+  CAB.move=function(d){const n=list().length;CAB.sel=(CAB.sel+n+d)%n;drawCab();};
+  CAB.go=function(){
+    if(CAB.st!=='open')return;
+    if(!inCab()){note('STEP INSIDE THE ELEVATOR');return;}
+    CAB.map=list()[CAB.sel][1];CAB.st='closing';
+  };
+  CAB.inCab=inCab;
+  CAB.active=()=>CAB.st==='open'&&inCab();
+  CAB.update=function(dt){
+    if(CAB.st==='off')return;
+    if(CAB.st==='open'){
+      CAB.door=Math.max(0,CAB.door-dt*1.4);
+      if(VR()){
+        for(const h of hands){
+          if(!h.world||!h.gp)continue;
+          h.cc=(h.cc||0)-dt;const w=h.world;let k=-1;
+          if(Math.abs(w.x-CX)<0.8&&w.y>TH+1.0&&w.y<TH+2.2&&w.z<CZ-1.26&&w.z>CZ-1.6){
+            const u=(w.x-(CX-0.8))/1.6*512,v=((TH+2.2)-w.y)/1.2*384;
+            if(u>=390&&u<=490){if(v>=66&&v<=156)k=0;else if(v>=166&&v<=256)k=1;else if(v>=266&&v<=356)k=2;}
+            else if(u>=20&&u<=370){const r=Math.floor((v-66)/46);if(r>=0&&r<list().length&&(v-66)%46<40)k=10+r;}
+          }
+          if(k<0){h.pk=-1;continue;}
+          if(k!==h.pk&&h.cc<=0){
+            h.pk=k;h.cc=0.25;buzz(h,0.6,40);
+            if(k===0)CAB.move(-1);else if(k===1)CAB.move(1);else if(k===2)CAB.go();else{CAB.sel=k-10;drawCab();}
+          }
+        }
+      }
+    }
+    if(CAB.st==='closing'){
+      CAB.door=Math.min(1,CAB.door+dt*1.4);
+      if(CAB.door>=1){
+        if(!inCab()){CAB.st='open';note('STAY INSIDE WHILE THE DOORS CLOSE');}
+        else{CAB.st='ride';CAB.t=0;CAB.sx=rig.position.x;CAB.sy=rig.position.y;CAB.sz=rig.position.z;rmCols();}
+      }
+    }
+    if(CAB.st==='ride'){
+      CAB.t+=dt;const T=3.4,k=Math.min(CAB.t/T,1),e=k*k*(3-2*k),dy=10*e;
+      g.position.y=TH-dy;rig.position.set(CAB.sx,CAB.sy-dy,CAB.sz);vel.set(0,0,0);
+      CAB.bz=(CAB.bz||0)-dt;if(CAB.bz<=0){CAB.bz=0.2;hands.forEach(h=>buzz(h,0.12,30));}
+      const a=k<0.15?0:Math.min(1,(k-0.15)/0.2);
+      fadeM.material.opacity=a;fadeM.visible=a>0.01;
+      if(CAB.t>=T){const m=CAB.map;hideCab();tp(m);fadeM.material.opacity=1;fadeM.visible=true;CAB.st='fadein';CAB.t=0;}
+    }
+    else if(CAB.st==='fadein'){
+      CAB.t+=dt;const a=Math.max(0,1-CAB.t/1.2);fadeM.material.opacity=a;fadeM.visible=a>0.01;
+      if(CAB.t>=1.2){fadeM.visible=false;CAB.st='off';}
+    }
+    dl.position.z=-(0.75+1.5*(1-CAB.door));dr.position.z=0.75+1.5*(1-CAB.door);
+  };
+  CAB.built=true;
 }
 
 // ===== put textures on the world (matched by each object's flat color) =====
@@ -950,7 +1400,8 @@ const LAVA=[],inLava=(x,z)=>LAVA.some(l=>Math.abs(x-l.x)<l.w/2&&Math.abs(z-l.z)<
     if(!m.color||m.map)return;                              // screens, signs and the mirror stay as they are
     const c=m.color.getHex();
     let tex=null,tint=0xffffff;
-    if(c===0xffffff){tex=o.position.y<MAPS.heaven.floor+30&&o.position.y>MAPS.heaven.floor-5?cloud:recolor('planks',c);}
+    if(o.userData.pat)tex=recolor(o.userData.pat,c);
+    else if(c===0xffffff){tex=o.position.y<MAPS.heaven.floor+30&&o.position.y>MAPS.heaven.floor-5?cloud:recolor('planks',c);}
     else if(special[c])tex=special[c];
     else if(SKIN[c]){
       const k=SKIN[c];
@@ -966,9 +1417,7 @@ function tp(map,at){
   const ox=head.x-rig.position.x,oz=head.z-rig.position.z,from=curMap;
   curMap=map;floorY=MAPS[map].floor;
   let tx,tz,ty;
-  if(map==='cave'){tx=0;tz=0;ty=floorY+0.3;}
-  else if(PORT[map]){tx=PORT[map].sp.x;tz=PORT[map].sp.z;ty=floorY+0.3;}
-  else if(PORT[from]){tx=PORT[from].f.x+3;tz=PORT[from].f.z;ty=0;}
+  if(MAPD[map]){tx=MAPD[map].sp.x;tz=MAPD[map].sp.z;ty=floorY+0.3;}
   else{tx=SPAWN.x;tz=SPAWN.z;ty=SPAWN.y;}
   if(at){tx=at.x;tz=at.z;ty=at.y!==undefined?at.y:floorY+0.3;}
   rig.position.set(tx-ox,ty,tz-oz);vel.set(0,0,0);
@@ -992,7 +1441,6 @@ function resetBots(){bots.forEach((b,i)=>{const a=i*2.1+rnd()*2;b.mesh.position.
 let mode='casual';
 function setMode(m){
   mode=m;if(curMap!=='forest')tp('forest');
-  PORT.cure.obj.visible=m==='infection';
   bots.forEach(b=>scene.remove(b.mesh));bots.length=0;
   const cols=[0x3b82f6,0xf5c518,0xa855f7,0x22c55e,0xff8c1a,0x14b8a6];
   let ci=0;
@@ -1011,7 +1459,6 @@ for(let i=0;i<2;i++){
   const mesh=new THREE.Mesh(new THREE.SphereGeometry(0.08,12,10),new THREE.MeshLambertMaterial({color:i?0x333333:0x555555,map:FUR}));
   body.add(mesh);body.add(c);
   const h={c,mesh,last:null,touch:false};
-  c.addEventListener('select',()=>{const q=h.kk>=0&&COMP.keys[h.kk];if(q&&(q.id==='name'||q.id==='code'))openKeyboard(q.id);});
   c.addEventListener('connected',e=>{h.gp=e.data.gamepad;h.side=e.data.handedness;if(h.side==='left')c.add(hud);if(h.side==='right')c.add(lvhud);});
   hands.push(h);
 }
@@ -1170,9 +1617,7 @@ function remoteFart(r){
 const ICE={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]};
 const peers={};
 function setMicLabel(){
-  const k=COMP.keys.find(q=>q.id==='mic');
-  if(k)k.l=micStream?(micOn?'MIC ON':'MIC OFF'):'NO MIC';
-  drawKeys(-1);
+  drawScreen();
 }
 function toggleMic(){
   if(!micStream)return;
@@ -1243,8 +1688,8 @@ async function voiceSignal(m){
 // ===== rounds, cure, rooms =====
 const SPOTS=[
   {m:'forest',x:SPAWN.x,z:SPAWN.z,y:TH},{m:'forest',x:0,z:19},{m:'forest',x:-17,z:-16},
-  {m:'city',x:10,z:10},{m:'city',x:-10,z:10},{m:'city',x:10,z:-10},{m:'cave',x:0,z:0},
-  {m:'beach',x:0,z:12},{m:'heaven',x:0,z:12},{m:'hell',x:0,z:8},{m:'cure',x:0,z:24}
+  {m:'city',x:10,z:10},{m:'city',x:-10,z:10},{m:'city',x:10,z:-10},{m:'cave',x:0,z:0},{m:'cave',x:-6,z:10},
+  {m:'beach',x:0,z:12},{m:'beach',x:-6,z:4},{m:'heaven',x:-12,z:20},{m:'heaven',x:12,z:20},{m:'hell',x:0,z:8},{m:'hell',x:-14,z:20},{m:'cure',x:0,z:24},{m:'cure',x:-12,z:20}
 ];
 function startRound(){
   if(!MP.on)return;
@@ -1426,18 +1871,32 @@ const VR=()=>renderer.xr.isPresenting;
 camera.rotation.order='YXZ';
 addEventListener('keydown',e=>{
   if(e.target&&/^(INPUT|TEXTAREA)$/.test(e.target.tagName))return; // typing in the login box
+  if(!VR()&&!typing&&ui.style.display==='none'&&CAB.active()){
+    if(e.code==='ArrowUp'){e.preventDefault();if(!e.repeat)CAB.move(-1);return;}
+    if(e.code==='ArrowDown'){e.preventDefault();if(!e.repeat)CAB.move(1);return;}
+    if(e.code==='Enter'){e.preventDefault();if(!e.repeat)CAB.go();return;}
+  }
+  if(!VR()&&!typing&&ui.style.display==='none'){
+    KON.push(e.code);if(KON.length>5)KON.shift();
+    if(KON.join()==='ArrowUp,ArrowUp,ArrowDown,ArrowDown,ArrowRight'){KON.length=0;tp('tutorial');}
+    if(e.code==='KeyL'&&!e.repeat){toggleHelp();return;}
+    if(e.code==='Escape'&&helpOn)toggleHelp(false);
+  }
   if(!VR()&&typing){
     e.preventDefault();
+    if(e.key==='Tab'||e.key==='F1'){toggleHelp();return;}   // L is a letter while typing, so Tab opens help here
+    if(helpOn){if(e.key==='Escape')toggleHelp(false);return;}
     const cf=COMP.field==='code';
-    if(e.key==='Tab')COMP.field=cf?'name':'code';
-    else if(e.key==='Enter'){if(cf&&typedCode.length===4)joinTyped();typing=false;}
-    else if(e.key==='Escape')typing=false;
+    if(e.key==='Tab'){}
+    else if(e.key==='Enter')endTyping();
+    else if(e.key==='Escape'){typing=false;if(!myName)myName=COMP.old||loadName();}
     else if(e.key==='Backspace'){if(cf)typedCode=typedCode.slice(0,-1);else myName=myName.slice(0,-1);}
     else if(cf&&/^[A-Za-z0-9]$/.test(e.key)&&typedCode.length<4)typedCode+=e.key.toUpperCase();
     else if(!cf&&/^[A-Za-z0-9_-]$/.test(e.key)&&myName.length<12)myName+=e.key;
     saveName();drawScreen();return;
   }
-  if(!VR()&&e.code==='KeyE'&&!e.repeat&&nearComputer()){typing=true;drawScreen();return;}
+  if(!VR()&&e.code==='Tab'&&nearComputer()){e.preventDefault();COMP.sel=(COMP.sel+1)%MENU.length;drawScreen();return;}
+  if(!VR()&&e.code==='KeyE'&&!e.repeat&&nearComputer()){activate(MENU[COMP.sel]);return;}
   if(!VR()&&e.code==='KeyR'&&!e.repeat&&nearComputer()){toggleRoomMode();return;}
   if(!VR()&&e.code==='KeyB'&&!e.repeat&&nearComputer()){cycleBadge(1);return;}
   if(!VR()&&e.code==='KeyC'&&!e.repeat&&nearComputer()){cycleColor(1);return;}
@@ -1464,7 +1923,8 @@ const dv=new THREE.Vector3();
 function desktopUpdate(dt){
   if(VR()){hands.forEach(h=>{h.mesh.visible=true;});return;}
   hands.forEach(h=>{h.mesh.visible=false;});
-  const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0);
+  const AC=CAB.active();
+  const f=(keys.KeyW||(keys.ArrowUp&&!AC)?1:0)-(keys.KeyS||(keys.ArrowDown&&!AC)?1:0);
   const r=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
   let wx=-Math.sin(yaw)*f+Math.cos(yaw)*r,wz=-Math.cos(yaw)*f-Math.sin(yaw)*r;
   const wl=Math.hypot(wx,wz);if(wl>1){wx/=wl;wz/=wl;}
@@ -1503,18 +1963,62 @@ function domHud(){
     document.getElementById('lvpcn').textContent='Log in to level up';
   }
   const mp=typeof MP!=='undefined'&&MP.on;
-  let t=(mode==='casual'?'Casual':'Infection')+'  |  '+({forest:'Forest',cave:'Caves',city:'City'})[curMap]+'\n';
+  let t=(mode==='casual'?'Casual':'Infection')+'  |  '+({forest:'Forest',cave:'Caves',city:'City',beach:'Beach',heaven:'Heaven',hell:'Hell',cure:'Cure lab',tutorial:'Tutorial'})[curMap]+'\n';
   if(mode==='infection')t+=(mp&&MP.infected?'YOU ARE INFECTED':'Time '+time.toFixed(1)+'s   Best '+best.toFixed(1)+'s')+'\n';
   if(mp)t+='Room '+MP.code+' - '+(MP.n+1)+' players\n';
   t+=cool>0?'Fart: recharging':'Fart: READY';
-  t+='\nWASD move   Space jump / climb   F, Shift or click: fart';
+  t+='\nWASD move   Space jump / climb   F, Shift or click: fart   L: help';
   if(document.pointerLockElement!==renderer.domElement)t+='\n(click the game to lock your mouse)';
   if(typing)t+='\nTyping name: '+myName+'_   (Enter to finish)';
-  else if(nearComputer())t+='\n[E] type name / room code   [R] switch Casual/Infection   [B] next badge   [C] next color';
+  else if(nearComputer())t+='\n[Tab] next option   [E] use it (type, then Enter)   [R] mode   [B] badge   [C] color';
   if(mp)t+='\nMic: '+(micStream?(micOn?'ON':'MUTED'):'none')+' (M)   Mute nearest player (N)';
   if(mp&&MP.msgT>0)t+='\n'+MP.msg;
   hudEl.textContent=t;
 }
+
+// ===== instructions: PC press L, VR press B on the right controller =====
+const HELP=['HOW TO PLAY',
+  'VR: swing your arms and push off the ground, walls and trees to move.',
+  'VR: A, X or Y = fart boost where you look. B = show or hide this. Every 100th fart is a ROCKET!',
+  'PC: WASD move, Space jump and climb, F / Shift / click to fart, L = show or hide this (Tab while typing at the computer).',
+  'The desk computer up the big tree sets your name, room code, mode, badge and color.',
+  'Elevator: pick ELEVATOR on the desk computer, step in, choose a map (VR poke the panel, PC Up/Down + Enter).',
+  'Walk into the booth at the edge of a map to ride back up. Infection has a cure lab to become immune.',
+  'Log in on the start page to level up and unlock badges.',
+  'Back to the tutorial: on PC press Up, Up, Down, Down, Right.'];
+const helpEl=document.getElementById('help');
+{const h2=document.createElement('h2');h2.textContent=HELP[0];helpEl.appendChild(h2);
+ HELP.slice(1).forEach(t=>{const p=document.createElement('p');p.textContent=t;helpEl.appendChild(p);});}
+const helpC=document.createElement('canvas');helpC.width=1024;helpC.height=768;
+const helpTex=new THREE.CanvasTexture(helpC);
+{
+  const g=helpC.getContext('2d'),W=helpC.width;
+  g.fillStyle='rgba(6,36,15,.95)';g.fillRect(0,0,W,helpC.height);
+  g.strokeStyle='#8bd22a';g.lineWidth=8;g.strokeRect(8,8,W-16,helpC.height-16);
+  g.textAlign='left';g.fillStyle='#8bd22a';g.font='bold 52px sans-serif';g.fillText(HELP[0],40,84);
+  g.fillStyle='#eaffc8';g.font='26px sans-serif';
+  let y=140;
+  for(const para of HELP.slice(1)){
+    let line='';
+    for(const w of para.split(' ')){
+      const t=line?line+' '+w:w;
+      if(g.measureText(t).width>W-80&&line){g.fillText(line,40,y);y+=33;line=w;}else line=t;
+    }
+    g.fillText(line,40,y);y+=40;
+  }
+}
+const helpMesh=new THREE.Mesh(new THREE.PlaneGeometry(1.28,0.96),new THREE.MeshBasicMaterial({map:helpTex,transparent:true,depthTest:false}));
+helpMesh.position.set(0,0,-1.0);helpMesh.renderOrder=999;helpMesh.visible=false;camera.add(helpMesh);
+let helpOn=false,prevHelp=false;
+function toggleHelp(force){
+  helpOn=force===undefined?!helpOn:force;
+  helpMesh.visible=helpOn&&VR();
+  helpEl.style.display=helpOn&&!VR()?'block':'none';
+}
+function tutorialDue(){          // true only the very first time this browser plays
+  try{if(localStorage.getItem('gfTut'))return false;localStorage.setItem('gfTut','1');return true;}catch(e){return false;}
+}
+const KON=[];
 
 const clock=new THREE.Clock();
 renderer.setAnimationLoop(()=>{
@@ -1523,10 +2027,17 @@ renderer.setAnimationLoop(()=>{
   time+=dt;cool-=dt;boostT-=dt;
 
   // face buttons
-  let pressed=false;
-  for(const h of hands){if(h.gp&&h.gp.buttons&&((h.gp.buttons[4]&&h.gp.buttons[4].pressed)||(h.gp.buttons[5]&&h.gp.buttons[5].pressed)))pressed=true;}
+  let pressed=false,helpB=false;
+  for(const h of hands){
+    const b=h.gp&&h.gp.buttons;if(!b)continue;
+    const isB=h.side==='right'&&b[5]&&b[5].pressed;       // B on the right controller = instructions
+    if(isB)helpB=true;
+    if((b[4]&&b[4].pressed)||(h.side!=='right'&&b[5]&&b[5].pressed))pressed=true;
+  }
   if(pressed&&!prevBtn)fart();
   prevBtn=pressed;
+  if(helpB&&!prevHelp)toggleHelp();
+  prevHelp=helpB;
 
   desktopUpdate(dt);kbUpdate(dt);
   // hand locomotion
@@ -1571,6 +2082,7 @@ renderer.setAnimationLoop(()=>{
   camera.getWorldPosition(head);
   // body collision: push your head out of walls, trunks and railings
   for(const b of boxes){
+    if(CAB.st==='ride')break;
     const m=0.25;
     if(head.x>b.minX-m&&head.x<b.maxX+m&&head.z>b.minZ-m&&head.z<b.maxZ+m&&head.y>b.minY-0.1&&head.y<b.top+0.1&&rig.position.y<b.top-0.6){
       const o=[head.x-(b.minX-m),(b.maxX+m)-head.x,head.z-(b.minZ-m),(b.maxZ+m)-head.z];
@@ -1584,14 +2096,8 @@ renderer.setAnimationLoop(()=>{
   if(curMap==='forest'&&Math.abs(head.x-HOLE.x)<HOLE.hs*0.85&&Math.abs(head.z-HOLE.z)<HOLE.hs*0.85&&rig.position.y>HOLE.y-4){
     if(rig.position.y<HOLE.y-1.5)tp('cave');
   }else if(rig.position.y<floorY){rig.position.y=floorY;if(vel.y<0)vel.y=0;vel.x*=0.9;vel.z*=0.9;}
-  if(curMap==='cave'&&Math.hypot(head.x-PORTAL.x,head.z-PORTAL.z)<1.3)tp('forest');
-  else{
-    for(const k in PORT){
-      const P=PORT[k];
-      if(curMap==='forest'&&rig.position.y<1&&(k!=='cure'||mode==='infection')&&Math.hypot(head.x-P.f.x,head.z-P.f.z)<1.3){tp(k);break;}
-      if(curMap===k&&Math.hypot(head.x-P.e.x,head.z-P.e.z)<1.3){tp('forest');break;}
-    }
-  }
+  if(curMap!=='forest'&&MAPD[curMap]&&CAB.st!=='fadein'){const B=MAPD[curMap].b;if(Math.hypot(head.x-B.x,head.z-B.z)<0.9)tp('forest');}
+  CAB.update(dt);
   if(curMap==='hell'&&rig.position.y<MAPS.hell.floor+0.6&&inLava(head.x,head.z)){tp('hell');}
   if(Math.abs(rig.position.x)>30){rig.position.x=Math.sign(rig.position.x)*30;vel.x=0;}
   if(Math.abs(rig.position.z)>30){rig.position.z=Math.sign(rig.position.z)*30;vel.z=0;}
@@ -1639,9 +2145,8 @@ async function start(m){
     const ok=!pc&&!!navigator.xr&&await navigator.xr.isSessionSupported('immersive-vr');
     if(ok){
       s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor','bounded-floor']});
-      s.addEventListener('end',()=>{vrkb.blur();XRS=null;ui.style.display='flex';mpLeave();flushXP();renderAccountUI();});
+      s.addEventListener('end',()=>{toggleHelp(false);ui.style.display='flex';mpLeave();flushXP();renderAccountUI();});
       await renderer.xr.setSession(s);
-      XRS=s;
     }
     let use=m;
     if(code&&mpReady()){
@@ -1649,6 +2154,7 @@ async function start(m){
       catch(err){msg.textContent=err.message;if(s)s.end();return;}
     }
     setMode(use);setModeLabel();
+    if(tutorialDue())tp('tutorial');
     ui.style.display='none';
     if(!ok)renderer.domElement.requestPointerLock();
   }catch(e){msg.textContent='Could not start VR: '+e.message;}
